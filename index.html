@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VagaMatch — Currículo sob medida para cada vaga</title>
+<meta name="description" content="Busque vagas, envie seu currículo em PDF ou do LinkedIn e gere uma versão sob medida para cada vaga, com nota ATS.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🎯</span><div><strong>VagaMatch</strong><small>currículo sob medida • PWA</small></div></div>
+  <div class="top-actions">
+    <button id="authBtn" class="btn ghost">🔐 Entrar / Criar conta</button>
+    <button id="installBtn" class="btn ghost" hidden>📲 Instalar app</button>
+    <button id="exportDataBtn" class="btn ghost">⬇️ Backup</button>
+    <label class="btn ghost file-label">⬆️ Restaurar <input type="file" id="importDataInput" accept=".json" hidden></label>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Você digita a vaga desejada.<br>O VagaMatch busca, compara e <span>reescreve seu currículo para aquela vaga</span>.</h1>
+    <p>Para desenvolvedor e qualquer outra área. Funciona 100% no seu navegador — seus dados não saem do seu aparelho, exceto na busca nas APIs públicas de vagas.</p>
+    <div class="steps">
+      <div class="step"><b>1</b><span>Envie seu currículo em PDF, cole o texto do LinkedIn ou preencha o perfil</span></div>
+      <div class="step"><b>2</b><span>Conecte suas contas — LinkedIn, Gupy, Glassdoor e outras</span></div>
+      <div class="step"><b>3</b><span>Busque a vaga desejada — APIs gratuitas + importação manual</span></div>
+      <div class="step"><b>4</b><span>Gere o currículo sob medida, veja a nota ATS e candidate-se com 1 clique</span></div>
+    </div>
+    <div class="notice">⚠️ <strong>Transparência — leia antes de conectar:</strong> LinkedIn, Glassdoor, Indeed e Gupy <b>não têm API pública para buscar todas as vagas e candidatar automaticamente</b> — o acesso a vagas é restrito a parcerias oficiais. O VagaMatch v2 faz o que é possível de verdade: <b>OAuth oficial onde existe</b> (LinkedIn Sign-In), <b>login assistido</b> nos outros (você entra no site oficial, o app guarda só que está conectado e prepara tudo), e <b>candidatura assistida</b> — abre a vaga original com currículo sob medida e carta já copiados, você confirma no site. <b>Nunca digite sua senha dentro do VagaMatch.</b> Senha só no site oficial. Candidatura 100% automática, sem você clicar, violaria os termos desses sites e poderia bloquear sua conta — por isso o app não faz isso escondido.</div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="central">🏠 Central</button>
+    <button class="tab" data-tab="perfil">Perfil / currículo</button>
+    <button class="tab" data-tab="contas">2 • Contas conectadas</button>
+    <button class="tab" data-tab="vagas">3 • Buscar vagas</button>
+    <button class="tab" data-tab="acompanhamento">Acompanhamento</button>
+    <button class="tab" data-tab="sobmedida">Currículos sob medida <span id="tailoredCount" class="badge">0</span></button>
+  </nav>
+
+  <!-- ABA CONTAS -->
+  <section id="tab-contas" class="panel">
+    <h2>Conectar suas contas de emprego</h2>
+    <p class="muted">Conecte uma vez. O app usa a conexão para importar seu perfil (quando a API permite), buscar vagas nas fontes liberadas e deixar a candidatura pronta — currículo sob medida + carta já copiados. <b>Tokens ficam só no seu navegador (localStorage).</b> Para OAuth real, configure o backend em <code>server/oauth-server.js</code> — sem ele, o app roda em modo demonstração e deixa claro na tela.</p>
+    <div class="card">
+      <h3>⚙️ Configuração do OAuth (opcional, para uso real)</h3>
+      <div class="grid2">
+        <label>URL do backend OAuth <input id="oauthBackendUrl" placeholder="http://localhost:3001 — deixe vazio para modo demonstração"></label>
+        <label>LinkedIn Client ID <input id="linkedinClientId" placeholder="ex: 86abc123... — do LinkedIn Developers"></label>
+      </div>
+      <div class="row"><button id="saveOauthBtn" class="btn">Salvar configuração</button><span id="oauthStatus" class="muted"></span></div>
+      <p class="muted">Como criar: LinkedIn Developers → criar app → produto “Sign In with LinkedIn” → Redirect URL: <code>http://localhost:3001/auth/linkedin/callback</code>. Glassdoor / Gupy / Indeed não oferecem OAuth público para candidatos — veja o cartão de cada um abaixo.</p>
+    </div>
+    <div id="accountsList" class="jobs"></div>
+    <div class="card">
+      <h3>🛡️ Segurança</h3>
+      <p class="muted">• Nunca cole senha aqui. Login sempre no site oficial, em janela do próprio site.<br>• O VagaMatch nunca envia seu token para outro servidor, a não ser o backend OAuth que <b>você</b> configurar.<br>• Desconectar apaga o token local na hora. Revogue também no site: LinkedIn → Configurações → Permissões; Gupy → Minha conta → Aplicativos.</p>
+    </div>
+  </section>
+
+  <!-- ABA 1 -->
+  <section id="tab-central" class="panel active">
+    <h2>Central — tudo em um só lugar</h2>
+    <p class="muted" id="authUserLabel">Você está no modo visitante — seus dados ficam neste aparelho.</p>
+    <div id="centralStats" class="steps"></div>
+    <div id="centralNext" class="card"></div>
+    <div class="card"><h3>Para onde ir agora?</h3><div class="row"><button class="btn primary" onclick="document.querySelector('[data-tab=perfil]').click()">Completar perfil</button><button class="btn" onclick="document.querySelector('[data-tab=contas]').click()">Conectar contas</button><button class="btn" onclick="document.querySelector('[data-tab=vagas]').click()">Buscar vagas</button><button class="btn" onclick="document.querySelector('[data-tab=acompanhamento]').click()">Ver acompanhamento</button></div><p class="muted">Dados retidos: perfil, vagas, currículos gerados e candidaturas — só no seu navegador (localStorage). Apague tudo em Perfil → Limpar, ou em Central → <button class="btn danger-ghost" onclick="if(confirm('Apagar TODOS os dados locais do VagaMatch?')){localStorage.clear();location.reload();}">Apagar todos os meus dados</button></p></div>
+  </section>
+
+  <!-- ABA PERFIL -->
+  <section id="tab-perfil" class="panel">
+    <h2>Seu perfil e experiência</h2>
+    <p class="muted">Preencha uma vez. O sistema usa isso para adaptar cada currículo. Você pode importar de PDF ou do LinkedIn.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>📄 Importar currículo</h3>
+        <label class="drop" id="pdfDrop">
+          <input type="file" id="pdfInput" accept=".pdf" hidden>
+          <span class="drop-title">Arraste um PDF aqui ou clique para escolher</span>
+          <span class="muted">O texto é extraído no seu navegador (pdf.js). Nada é enviado a servidor.</span>
+        </label>
+        <div id="pdfStatus" class="muted"></div>
+        <hr>
+        <h3>💼 LinkedIn</h3>
+        <p class="muted">O LinkedIn não permite importar por link direto. Faça assim: <b>LinkedIn → seu perfil → Mais → Salvar como PDF</b> e envie o PDF acima. Ou cole a URL e o texto exportado abaixo — o sistema guarda os dois.</p>
+        <label>URL do LinkedIn <input id="linkedinUrl" type="url" placeholder="https://www.linkedin.com/in/seu-nome"></label>
+        <label>Cole o texto do perfil / currículo <textarea id="resumeText" rows="10" placeholder="Cole aqui seu resumo, experiências, habilidades, formação..."></textarea></label>
+      </div>
+
+      <div class="card">
+        <h3>✍️ Ou preencha o formulário</h3>
+        <label>Nome completo <input id="fName" placeholder="Cesar — Desenvolvedor de Software"></label>
+        <label>Título profissional <input id="fTitle" placeholder="Desenvolvedor Full-Stack | React • Node • Python"></label>
+        <label>E-mail <input id="fEmail" type="email" placeholder="voce@email.com"></label>
+        <label>Telefone / WhatsApp <input id="fPhone" placeholder="(11) 99999-9999"></label>
+        <label>Localização <input id="fLocation" placeholder="São Paulo, SP — remoto / híbrido"></label>
+        <label>Resumo profissional <textarea id="fSummary" rows="4" placeholder="Desenvolvedor com X anos..."></textarea></label>
+        <label>Experiências — uma por linha: Cargo | Empresa | Período | conquistas <textarea id="fExperience" rows="6" placeholder="Desenvolvedor Full-Stack | Startup X | 2022–2026 | Reduzi tempo de deploy em 40% com CI/CD"></textarea></label>
+        <label>Habilidades — separadas por vírgula <input id="fSkills" placeholder="JavaScript, TypeScript, React, Node.js, Python, AWS, Docker, SQL, Git"></label>
+        <label>Formação <input id="fEducation" placeholder="Ciência da Computação — Universidade X, 2020"></label>
+        <label>Links (GitHub, portfólio) <input id="fLinks" placeholder="github.com/seu-usuario — seuportfolio.dev"></label>
+        <div class="row">
+          <button id="saveProfileBtn" class="btn primary">💾 Salvar perfil</button>
+          <button id="loadSampleBtn" class="btn">Usar exemplo de dev</button>
+          <button id="clearProfileBtn" class="btn danger-ghost">Limpar</button>
+        </div>
+        <p id="profileStatus" class="muted"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 2 -->
+  <section id="tab-vagas" class="panel">
+    <h2>Buscar a vaga desejada</h2>
+    <div class="card search-card">
+      <div class="search-grid">
+        <label>Cargo / vaga desejada <input id="qTitle" placeholder="ex: Desenvolvedor Full-Stack, Front-End React, Back-End Node"></label>
+        <label>Localização <input id="qLocation" placeholder="São Paulo, Brasil, Remoto..."></label>
+        <label>Tipo
+          <select id="qRemote"><option value="">Qualquer</option><option value="remote">Só remoto</option><option value="onsite">Presencial / híbrido</option></select>
+        </label>
+        <label>Fonte
+          <select id="qSource"><option value="all">APIs gratuitas + exemplos BR</option><option value="arbeitnow">Arbeitnow</option><option value="remotive">Remotive</option><option value="sample">Só exemplos (offline)</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <button id="searchBtn" class="btn primary big">🔍 Buscar vagas</button>
+        <button id="openSitesBtn" class="btn">Abrir LinkedIn / Indeed / Gupy</button>
+      </div>
+      <p class="muted">Fontes ao vivo: <b>Arbeitnow</b> (vagas internacionais, sem chave) e <b>Remotive</b> (vagas remotas, sem chave). Para LinkedIn, Indeed, Gupy, Catho e InfoJobs, use os botões “Abrir no site” em cada vaga de exemplo ou cole a vaga manualmente abaixo — é o caminho oficial e que não quebra.</p>
+      <div id="searchStatus" class="muted"></div>
+    </div>
+
+    <div class="card">
+      <h3>➕ Colar uma vaga manualmente (de qualquer site)</h3>
+      <p class="muted">Copiou uma vaga do LinkedIn, Gupy ou Indeed? Cole o título, a empresa e a descrição completa aqui. Ela entra na lista e já pode gerar currículo sob medida.</p>
+      <div class="grid2">
+        <label>Título da vaga <input id="mTitle" placeholder="Desenvolvedor React Pleno"></label>
+        <label>Empresa <input id="mCompany" placeholder="Empresa X"></label>
+      </div>
+      <label>Link original <input id="mUrl" placeholder="https://www.linkedin.com/jobs/view/..."></label>
+      <label>Descrição completa da vaga <textarea id="mDesc" rows="6" placeholder="Cole requisitos, responsabilidades, benefícios..."></textarea></label>
+      <button id="addManualBtn" class="btn primary">Adicionar vaga à lista</button>
+    </div>
+
+    <h3 id="resultsTitle">Resultados</h3>
+    <div id="jobsList" class="jobs"></div>
+  </section>
+
+  <!-- ABA ACOMPANHAMENTO -->
+  <section id="tab-acompanhamento" class="panel">
+    <h2>Acompanhamento das vagas</h2>
+    <p class="muted">Funil: Novo → Currículo gerado → Candidatado → Entrevista → Oferta / Rejeitado. Mude o status, anote o próximo passo e não perca nenhuma vaga.</p>
+    <label>Filtrar por status <select id="trackFilter"><option value="">Todas</option><option>Novo</option><option>Currículo gerado</option><option>Candidatado</option><option>Entrevista</option><option>Oferta</option><option>Rejeitado</option></select></label>
+    <div id="trackingList" class="jobs"></div>
+  </section>
+
+  <!-- ABA 3 -->
+  <section id="tab-sobmedida" class="panel">
+    <h2>Currículos sob medida</h2>
+    <p class="muted">Clique em <b>“Gerar currículo sob medida”</b> em qualquer vaga. O sistema cruza as palavras-chave da vaga com o seu perfil, reordena suas experiências, reescreve o resumo e calcula sua nota ATS — a chance de passar no filtro automático.</p>
+    <div id="tailoredList" class="jobs"></div>
+    <div id="resumePreview" class="card" hidden>
+      <div class="row between"><h3 id="previewTitle">Currículo sob medida</h3><button id="closePreview" class="btn ghost">Fechar</button></div>
+      <div id="previewMeta" class="muted"></div>
+      <div id="previewBody" class="resume"></div>
+      <div class="row">
+        <button id="printResumeBtn" class="btn primary">🖨️ Exportar / salvar em PDF</button>
+        <button id="copyCoverBtn" class="btn">📋 Copiar carta de apresentação</button>
+        <button id="downloadMdBtn" class="btn">⬇️ Baixar em Markdown</button>
+      </div>
+      <p class="muted">Para salvar em PDF: clique em Exportar e escolha “Salvar como PDF” na janela de impressão. Revise antes de enviar — o sistema sugere, você decide.</p>
+      <h4>Carta de apresentação gerada</h4>
+      <textarea id="coverLetter" rows="8" readonly></textarea>
+    </div>
+  </section>
+
+  <footer class="muted center"><a href="privacidade.html">Política de Privacidade</a> • <a href="termos.html">Termos de Uso</a> • <a href="privacidade.html#cookies">Cookies e dados retidos</a> • <a href="privacidade.html#retencao">O que guardamos e por quanto tempo</a><br>VagaMatch • PWA offline-first • Seus dados ficam no seu navegador (localStorage). Para instalar: no Chrome/Edge, menu ⋮ → “Instalar VagaMatch”. Para rodar local: <code>python3 -m http.server 8000</code> na pasta e abra <code>http://localhost:8000</code>.</footer>
+</main>
+
+<!-- Modal login -->
+<div id="authModal" class="modal" hidden><div class="modal-card">
+  <div class="row between"><h3>🔐 Entrar / Criar conta</h3><button id="closeAuth" class="btn ghost">✕</button></div>
+  <p class="muted">Login local (neste aparelho). Senha com hash SHA-256, guardada só no seu navegador. Para produção, use o backend em <code>server/</code>.</p>
+  <label>E-mail <input id="authEmail" type="email" placeholder="voce@email.com"></label>
+  <label>Senha <input id="authPass" type="password" placeholder="mínimo 6 caracteres"></label>
+  <div id="recaptchaBox" class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>
+  <p id="captchaStatus" class="muted">reCAPTCHA v2 — chave de TESTE do Google. Troque pela sua chave em <code>auth.js</code> (RECAPTCHA_SITE_KEY) e valide no backend.</p>
+  <div class="row"><button id="loginBtn" class="btn primary">Entrar</button><button id="signupBtn" class="btn">Criar conta</button><button id="logoutBtn" class="btn danger-ghost">Sair</button></div>
+  <p id="authStatus" class="muted"></p>
+</div></div>
+
+<!-- Banner de cookies / LGPD -->
+<div id="cookieBanner" class="cookie-banner" hidden>
+  <span>🍪 Usamos apenas cookies / armazenamento local essenciais para salvar seu perfil, vagas e candidaturas neste aparelho. Não vendemos dados nem usamos rastreadores de terceiros para publicidade. <a href="privacidade.html#cookies">Saiba mais</a></span>
+  <span class="row"><button class="btn primary" onclick="acceptCookies()">Aceitar</button><button class="btn" onclick="declineCookies()">Só essenciais</button></span>
+</div>
+<script>
+function acceptCookies(){ localStorage.setItem('vagamatch_cookies','aceitos'); document.getElementById('cookieBanner').hidden=true; }
+function declineCookies(){ localStorage.setItem('vagamatch_cookies','essenciais'); document.getElementById('cookieBanner').hidden=true; }
+if(!localStorage.getItem('vagamatch_cookies')) document.getElementById('cookieBanner').hidden=false;
+</script>
+<script src="app.js"></script>
+<script src="accounts.js"></script>
+<script src="auth.js"></script>
+<script src="tracking.js"></script>
+</body>
+</html>

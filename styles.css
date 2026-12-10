@@ -1,0 +1,26 @@
+:root{--teal:#0f766e;--teal2:#14b8a6;--ink:#0f172a;--muted:#64748b;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0;--amber:#f59e0b;--green:#16a34a;--red:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.topbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#0f172a;color:#fff}
+.brand{display:flex;gap:10px;align-items:center}.logo{font-size:28px}.brand small{display:block;color:#94a3b8}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1080px;margin:0 auto;padding:20px}
+.hero h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:10px 0}.hero h1 span{color:var(--teal)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+.step{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:10px}.step b{background:var(--teal);color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.notice{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tab{padding:10px 14px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;font-weight:600}.tab.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}textarea{resize:vertical}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600}.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}.btn.big{padding:12px 20px;font-size:16px}.btn.ghost{background:transparent;color:#fff;border-color:#334155}.btn.danger-ghost{color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.between{justify-content:space-between}
+.muted{color:var(--muted);font-size:14px}.center{text-align:center}
+.drop{display:block;border:2px dashed var(--teal2);border-radius:12px;padding:20px;text-align:center;cursor:pointer;background:#f0fdfa}.drop-title{display:block;font-size:16px;margin-bottom:6px}
+.search-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px}@media(max-width:800px){.search-grid{grid-template-columns:1fr}}
+.jobs{display:grid;gap:12px}.job{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.job h3{margin:0 0 4px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tag{background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:3px 9px;font-size:12px}.tag.miss{background:#fef2f2;border-color:#fecaca}.score{font-weight:800}.score.good{color:var(--green)}.score.mid{color:var(--amber)}.score.low{color:var(--red)}
+.badge{background:#fff;color:var(--teal);border-radius:999px;padding:1px 8px;margin-left:4px}
+.resume{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin:12px 0}.resume h2{margin:0}.resume h3{margin:16px 0 6px;color:var(--teal)}
+@media print{body *{visibility:hidden}.resume,.resume *{visibility:visible}.resume{position:absolute;inset:0;border:none}}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:50;padding:16px}.modal[hidden]{display:none}.modal-card{background:#fff;border-radius:14px;padding:20px;max-width:520px;width:100%;max-height:90vh;overflow:auto}.cookie-banner{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;background:#0f172a;color:#fff;border-radius:14px;padding:14px 16px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.cookie-banner[hidden]{display:none}.cookie-banner a{color:#5eead4}

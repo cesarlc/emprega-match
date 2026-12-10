@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Política de Privacidade — VagaMatch</title><link rel="stylesheet" href="styles.css"></head><body><main>
+<h1>Política de Privacidade — VagaMatch</h1><p>Última atualização: 10/12/2026 • Versão 2.0 • Conforme a LGPD (Lei nº 13.709/2018).</p>
+<h2>1. Quem somos</h2><p>VagaMatch é um PWA que roda no seu navegador. Por padrão, <strong>não há servidor do VagaMatch coletando seus dados</strong>. Seus dados ficam no seu aparelho, em localStorage.</p>
+<h2 id="retencao">2. Informações retidas — o que guardamos, onde e por quanto tempo</h2>
+<table border="1" cellpadding="8" style="border-collapse:collapse"><tr><th>Dado</th><th>Onde fica</th><th>Por quanto tempo</th><th>Para quê</th></tr>
+<tr><td>Perfil e currículo (nome, e-mail, telefone, experiências, habilidades)</td><td>localStorage neste navegador</td><td>Até você apagar (Perfil → Limpar, ou Central → Apagar todos os meus dados)</td><td>Gerar currículos sob medida</td></tr>
+<tr><td>Login local (e-mail + hash SHA-256 da senha)</td><td>localStorage neste navegador</td><td>Até você sair / apagar os dados</td><td>Entrar neste aparelho. A senha em texto nunca é guardada.</td></tr>
+<tr><td>Contas conectadas (LinkedIn, Gupy, Glassdoor etc. — só status + token, se houver)</td><td>localStorage neste navegador</td><td>Até desconectar</td><td>Importar perfil e deixar a candidatura pronta</td></tr>
+<tr><td>Vagas buscadas, currículos gerados, candidaturas e anotações</td><td>localStorage neste navegador</td><td>Até você excluir cada item ou apagar tudo</td><td>Acompanhamento do funil</td></tr>
+<tr><td>Preferência de cookies</td><td>localStorage</td><td>Até você mudar</td><td>Lembrar sua escolha no banner</td></tr>
+<tr><td>Tokens OAuth (quando você configurar o backend)</td><td>Seu backend (server/oauth-server.js) + navegador</td><td>Até expirar ou revogar</td><td>Acesso autorizado por você, com escopo mínimo</td></tr>
+</table>
+<p><strong>Não guardamos:</strong> sua senha de LinkedIn, Gupy, Glassdoor ou qualquer outro site — login sempre no site oficial. Não vendemos dados. Não usamos seus dados para treinar modelos.</p>
+<h2 id="cookies">3. Cookies e tecnologias semelhantes</h2><p>Usamos apenas armazenamento local essencial (localStorage) para funcionamento. Não usamos cookies de publicidade nem rastreadores de terceiros para vender dados. O reCAPTCHA v2 do Google, quando ativado, pode definir cookies do Google para verificar que você não é um robô — veja a política do Google. Você pode escolher “Só essenciais” no banner e continuar usando o app.</p>
+<h2>4. Compartilhamento</h2><p>Seus dados só saem do aparelho quando <strong>você</strong> decide: ao buscar vagas (o termo buscado vai para Arbeitnow / Remotive), ao abrir uma vaga no site oficial, ou ao conectar uma conta OAuth (dados autorizados por você, com escopo mínimo). Não compartilhamos com anunciantes.</p>
+<h2>5. Seus direitos (LGPD)</h2><p>Você pode acessar, corrigir e excluir seus dados a qualquer momento dentro do app (Backup / Restaurar, Limpar perfil, Apagar todos os meus dados, Desconectar conta). Para pedir exclusão de dados que estejam em um site terceiro (LinkedIn, Gupy etc.), use o próprio site.</p>
+<h2>6. Segurança</h2><p>Senha local com hash SHA-256, tokens só no navegador, sem envio a servidor por padrão. Isso não substitui senha forte e autenticação em dois fatores nos sites oficiais — ative lá.</p>
+<h2>7. Contato e alterações</h2><p>Esta política pode mudar com novas versões. A data no topo indica a versão vigente. Dúvidas: use o canal pelo qual você recebeu o VagaMatch.</p>
+<p><a href="index.html">← Voltar ao VagaMatch</a> • <a href="termos.html">Termos de Uso</a></p>
+</main></body></html>

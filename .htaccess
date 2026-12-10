@@ -1,0 +1,35 @@
+# VagaMatch — Hostinger (Apache / hPanel)
+# Coloque este arquivo na raiz de public_html, junto com index.html
+
+# Forçar HTTPS (PWA e Service Worker exigem HTTPS)
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# Sem extensão .html nas páginas legais (opcional)
+RewriteRule ^privacidade$ privacidade.html [L]
+RewriteRule ^termos$ termos.html [L]
+</IfModule>
+
+# MIME types do PWA
+AddType application/manifest+json .webmanifest
+AddType application/json .json
+AddType image/svg+xml .svg
+
+# Service Worker NUNCA em cache — senão a atualização não chega
+<FilesMatch "^(sw\.js|manifest\.json)$">
+  Header set Cache-Control "no-cache, no-store, must-revalidate"
+  Header set Pragma "no-cache"
+  Header set Expires "0"
+</FilesMatch>
+
+# Segurança básica
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Proteger arquivos sensíveis (se existirem no servidor)
+<FilesMatch "^\.env|package\.json|oauth-server\.js$">
+  Require all denied
+</FilesMatch>

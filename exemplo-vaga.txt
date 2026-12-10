@@ -1,0 +1,4 @@
+Título: Desenvolvedor Full-Stack React + Node (Pleno)
+Empresa: Startup de SaaS — São Paulo / Remoto
+
+Descrição: Buscamos dev Full-Stack com React, TypeScript, Node.js, PostgreSQL, AWS e Docker. Experiência com APIs REST, testes com Jest e CI/CD. Diferencial: Next.js e microserviços.

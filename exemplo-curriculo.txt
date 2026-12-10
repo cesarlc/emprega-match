@@ -1,0 +1,13 @@
+Cesar — Desenvolvedor de Software
+Desenvolvedor Full-Stack | React • Node • Python
+São Paulo, SP — remoto / híbrido — cesar@email.com — (11) 99999-9999
+github.com/cesar-dev
+
+Resumo: Desenvolvedor full-stack com experiência em produtos SaaS, APIs REST e front-end em React.
+
+Experiência:
+Desenvolvedor Full-Stack | Startup SaaS | 2023–2026 | Construí dashboards em React + Node e reduzi tempo de carregamento em 35%
+Desenvolvedor Front-End | Agência digital | 2021–2023 | Entreguei 12 sites em React e Next.js com foco em conversão
+
+Habilidades: JavaScript, TypeScript, React, Next.js, Node.js, Python, PostgreSQL, AWS, Docker, Git, Jest, REST
+Formação: Ciência da Computação — Universidade X, 2020
