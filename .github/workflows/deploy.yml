@@ -1,0 +1,38 @@
+# VagaMatch — Deploy automático para a Hostinger via FTP/FTPS
+# A cada push na branch main, o GitHub Actions envia os arquivos
+# atualizados para o public_html da Hostinger, sem usar a
+# integração Git do hPanel.
+# Segredos necessários no GitHub (Settings > Secrets and variables > Actions):
+#   FTP_SERVER   — IP do servidor FTP da Hostinger (só números, sem ftp://)
+#   FTP_USERNAME — usuário FTP da Hostinger
+#   FTP_PASSWORD — senha FTP da Hostinger
+# Sem os 3 segredos, o deploy falha — configure-os antes do primeiro push.
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to Hostinger via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./
+          server-dir: /public_html/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.github/**
+            **/server/**
