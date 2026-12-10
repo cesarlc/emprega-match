@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2"},"description":"VagaMatch — PWA em português para buscar vagas e gerar currículo sob medida. O servidor Node serve o PWA e o OAuth do LinkedIn.","engines":{"node":">=18"},"main":"server/oauth-server.js","name":"vagamatch","scripts":{"start":"node server/oauth-server.js"},"version":"2.0.1"}

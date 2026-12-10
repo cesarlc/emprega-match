@@ -1,15 +1,40 @@
-// VagaMatch — Backend OAuth OPCIONAL (Node.js + Express)
-// Uso: npm install express
+// VagaMatch — Backend OAuth + servidor do PWA (Node.js + Express)
+// Uso local: npm install express
 //      LINKEDIN_CLIENT_ID=... LINKEDIN_CLIENT_SECRET=... REDIRECT_URI=http://localhost:3001/auth/linkedin/callback node oauth-server.js
-// Sem este backend, o PWA roda em modo demonstração e deixa isso claro na tela.
+// Uso em produção (Hostinger Node / NextStageFlow): start = node server/oauth-server.js
+//   O servidor também serve o PWA estático (index.html etc.) na raiz (/).
+//   Antes desta correção, só existiam /auth/* e /health, por isso a raiz
+//   respondia "Cannot GET /" no Express.
 // NUNCA coloque client_secret no PWA (front-end). Ele fica só aqui, no servidor.
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3001;
 const CLIENT_ID = process.env.LINKEDIN_CLIENT_ID || '';
 const CLIENT_SECRET = process.env.LINKEDIN_CLIENT_SECRET || '';
 const REDIRECT_URI = process.env.REDIRECT_URI || `http://localhost:3001/auth/linkedin/callback`;
-const FRONTEND = process.env.FRONTEND_URL || 'http://localhost:8000';
+const FRONTEND = process.env.FRONTEND_URL || '';
+
+// Pasta do PWA: a pasta-pai de server/ (onde está index.html).
+// Se por algum motivo index.html não estiver lá, usa a própria pasta server/.
+const STATIC_ROOT = fs.existsSync(path.join(__dirname, '..', 'index.html'))
+  ? path.join(__dirname, '..')
+  : __dirname;
+
+// Serve o PWA estático. sw.js e manifest.json nunca ficam em cache,
+// para a nova versão chegar aos usuários.
+app.use(express.static(STATIC_ROOT, {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('sw.js') || filePath.endsWith('manifest.json')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  }
+}));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(STATIC_ROOT, 'index.html'));
+});
 
 app.get('/auth/linkedin', (req, res) => {
   if (!CLIENT_ID) return res.status(500).send('Configure LINKEDIN_CLIENT_ID no servidor.');
@@ -26,7 +51,8 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   if (!data.access_token) return res.status(400).json(data);
   // TODO produção: salve o token com criptografia, associe ao usuário logado, NÃO devolva o token puro ao front.
   // Aqui, para demo local, redireciona com flag de sucesso (o PWA marca como conectado).
-  res.redirect(`${FRONTEND}/index.html?linkedin=connected`);
+  const frontend = FRONTEND || '';
+  res.redirect(`${frontend}/index.html?linkedin=connected`);
 });
 app.get('/health', (req, res) => res.json({ ok: true }));
-app.listen(PORT, () => console.log(`VagaMatch OAuth em http://localhost:${PORT} — configure LINKEDIN_CLIENT_ID/SECRET no .env`));
+app.listen(PORT, () => console.log(`VagaMatch em http://localhost:${PORT} — servindo ${STATIC_ROOT}`));
