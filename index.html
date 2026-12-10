@@ -32,7 +32,7 @@
       <div class="step"><b>1</b><span>Envie seu currículo em PDF, cole o texto do LinkedIn ou preencha o perfil</span></div>
       <div class="step"><b>2</b><span>Conecte suas contas — LinkedIn, Gupy, Glassdoor e outras</span></div>
       <div class="step"><b>3</b><span>Busque a vaga desejada — APIs gratuitas + importação manual</span></div>
-      <div class="step"><b>4</b><span>Gere o currículo sob medida, veja a nota ATS e candidate-se com 1 clique</span></div>
+      <div class="step"><b>4</b><span>Gere o currículo sob medida, veja a nota ATS e candidate-se — sozinho ou em lote, 1 currículo por vaga</span></div>
     </div>
     <div class="notice">⚠️ <strong>Transparência — leia antes de conectar:</strong> LinkedIn, Glassdoor, Indeed e Gupy <b>não têm API pública para buscar todas as vagas e candidatar automaticamente</b> — o acesso a vagas é restrito a parcerias oficiais. O VagaMatch v2 faz o que é possível de verdade: <b>OAuth oficial onde existe</b> (LinkedIn Sign-In), <b>login assistido</b> nos outros (você entra no site oficial, o app guarda só que está conectado e prepara tudo), e <b>candidatura assistida</b> — abre a vaga original com currículo sob medida e carta já copiados, você confirma no site. <b>Nunca digite sua senha dentro do VagaMatch.</b> Senha só no site oficial. Candidatura 100% automática, sem você clicar, violaria os termos desses sites e poderia bloquear sua conta — por isso o app não faz isso escondido.</div>
   </section>
@@ -152,6 +152,20 @@
       <button id="addManualBtn" class="btn primary">Adicionar vaga à lista</button>
     </div>
 
+    <div class="card batch-panel">
+      <h3>📦 Modo lote assistido — 1 currículo por vaga</h3>
+      <p class="muted">Marque <b>“Selecionar para o lote”</b> nas vagas abaixo e gere <b>um currículo sob medida para cada vaga</b> — cada uma com sua própria nota ATS, resumo e carta. <b>Não é um currículo genérico para todas:</b> o sistema cruza as palavras-chave de cada vaga, uma por uma, com o seu perfil.</p>
+      <p class="muted">A candidatura continua assistida: o lote gera cada currículo, copia o texto daquela vaga e abre a vaga original, uma por vez. O envio final é confirmado por você no site oficial.</p>
+      <div class="row">
+        <button id="selectAllBatchBtn" class="btn">Selecionar todas</button>
+        <button id="clearBatchBtn" class="btn">Limpar seleção</button>
+        <button id="generateBatchBtn" class="btn primary" disabled>✨ Gerar currículos do lote (<span id="batchCount">0</span> selecionada(s))</button>
+        <button id="applyBatchBtn" class="btn primary" disabled>🚀 Candidatar-se em lote (assistido)</button>
+      </div>
+      <div id="batchStatus" class="muted"></div>
+      <div id="batchList"></div>
+    </div>
+
     <h3 id="resultsTitle">Resultados</h3>
     <div id="jobsList" class="jobs"></div>
   </section>
@@ -213,5 +227,6 @@ if(!localStorage.getItem('vagamatch_cookies')) document.getElementById('cookieBa
 <script src="accounts.js"></script>
 <script src="auth.js"></script>
 <script src="tracking.js"></script>
+<script src="batch.js"></script>
 </body>
 </html>

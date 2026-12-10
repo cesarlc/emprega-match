@@ -20,6 +20,14 @@ Interface em pt-BR. Funciona 100% no navegador, sem servidor e sem custo.
    - lista as palavras que faltam (só adicione se for verdade),
    - exporta em PDF (via impressão) e em Markdown.
 
+## v3 — Modo lote assistido (10/12/2026)
+Na aba **Buscar vagas**, marque **“Selecionar para o lote”** nas vagas que quiser e use o painel **“Modo lote assistido — 1 currículo por vaga”**:
+- **Gerar currículos do lote:** gera **1 currículo sob medida por vaga selecionada** — cada vaga passa individualmente pelo motor ATS (palavras-chave daquela vaga + seu perfil), com nota ATS própria, resumo reescrito só para ela, experiências reordenadas só para ela e carta própria. **Não é um currículo genérico para todas.**
+- **Candidatar-se em lote (assistido):** anda **1 vaga por vez** — garante o currículo próprio daquela vaga, copia o texto dela, abre a vaga original e marca como “Candidatado”. Você confirma o envio no site e clica OK para ir para a próxima. Parar no meio mantém as já prontas como “Candidatado”.
+- O envio final continua sendo confirmado por você no site oficial: candidatura 100% automática, sem confirmação, violaria os termos dos sites e poderia bloquear sua conta — por isso o lote é assistido e sequencial (abrir muitas abas de uma vez também seria bloqueado pelo navegador).
+
+Arquivos novos/alterados na v3: `batch.js` (lógica do lote), `app.js` (`buildTailoredForJob()` — 1 currículo por vaga — e `tailoredCopyText()`), `tracking.js` (candidatura assistida agora copia o texto completo daquela vaga), `index.html` (painel do lote), `styles.css`.
+
 ## Como rodar
 Opção 1 — só abrir (recursos de PWA precisam de servidor):
 ```bash

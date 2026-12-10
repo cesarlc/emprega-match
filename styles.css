@@ -20,6 +20,11 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}input,selec
 .search-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px}@media(max-width:800px){.search-grid{grid-template-columns:1fr}}
 .jobs{display:grid;gap:12px}.job{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.job h3{margin:0 0 4px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tag{background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:3px 9px;font-size:12px}.tag.miss{background:#fef2f2;border-color:#fecaca}.score{font-weight:800}.score.good{color:var(--green)}.score.mid{color:var(--amber)}.score.low{color:var(--red)}
 .badge{background:#fff;color:var(--teal);border-radius:999px;padding:1px 8px;margin-left:4px}
+.batch-panel{border-color:#99f6e4;background:#f0fdfa}
+.batch-select{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px;color:var(--teal);margin:0 0 8px;cursor:pointer}
+.batch-select input{width:auto;accent-color:var(--teal)}
+.batch-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 .resume{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin:12px 0}.resume h2{margin:0}.resume h3{margin:16px 0 6px;color:var(--teal)}
 @media print{body *{visibility:hidden}.resume,.resume *{visibility:visible}.resume{position:absolute;inset:0;border:none}}
 

@@ -21,8 +21,11 @@ window.applyAssisted=function(jobId){
     // Se já validou captcha nesta sessão, auth.js guarda captchaOk; se não, pede.
     if(!captchaOk && !confirm('Você ainda não validou o reCAPTCHA nesta sessão. Continuar sem validar? (recomendado: validar no login)')) return;
   }
-  const t=(typeof tailored!=='undefined'?tailored:[]).find(x=>x.jobId===jobId);
-  const text=t?`Currículo sob medida — ${t.jobTitle} (${t.company}) — Nota ATS ${t.score}%\n${t.summary}`:`Vaga: ${job.title} — ${job.company}`;
+  // Copia o currículo sob medida DESTA vaga (resumo + habilidades + carta),
+  // nunca um texto genérico — cada vaga tem seu próprio currículo.
+  const text=(typeof tailoredCopyText==='function')
+    ? tailoredCopyText(jobId)
+    : (()=>{ const t=(typeof tailored!=='undefined'?tailored:[]).find(x=>x.jobId===jobId); return t?`Currículo sob medida — ${t.jobTitle} (${t.company}) — Nota ATS ${t.score}%\n${t.summary}`:`Vaga: ${job.title} — ${job.company}`; })();
   navigator.clipboard?.writeText(text).catch(()=>{});
   upsertApplication(job,'Candidatado');
   if(job.url) window.open(job.url,'_blank');

@@ -140,10 +140,15 @@ function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>
 function renderJobs(){
   const el=$('#jobsList');
   if(!jobs.length){ el.innerHTML='<p class="muted">Nenhuma vaga ainda. Busque acima ou cole uma vaga manualmente.</p>'; return; }
-  el.innerHTML=jobs.map(j=>`
+  el.innerHTML=jobs.map(j=>{
+    const t=tailored.find(x=>x.jobId===j.id);
+    const checked=(typeof batchSelected!=='undefined' && batchSelected.has(j.id))?'checked':'';
+    return `
     <article class="job">
+      <label class="batch-select"><input type="checkbox" ${checked} onchange="toggleBatchSelect('${j.id}', this.checked)"> Selecionar para o lote</label>
       <h3>${esc(j.title)}</h3>
       <div class="muted">${esc(j.company)} • ${esc(j.location)} • ${esc(j.source)} ${j.posted?('• '+esc(j.posted)):''}</div>
+      ${t?`<div class="muted">✅ Currículo próprio desta vaga gerado — Nota ATS <b>${t.score}%</b> • ${esc(t.createdAt)}</div>`:''}
       <p>${esc((j.description||'').slice(0,300))}${(j.description||'').length>300?'…':''}</p>
       <div class="row">
         <button class="btn primary" onclick="tailorFor('${j.id}')">✨ Gerar currículo sob medida</button>
@@ -151,7 +156,9 @@ function renderJobs(){
         ${j.url?`<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Abrir vaga original ↗</a>`:''}
         <button class="btn" onclick="copyJob('${j.id}')">Copiar descrição</button>
       </div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
+  if(typeof updateBatchUI==='function') updateBatchUI();
 }
 window.copyJob=id=>{ const j=jobs.find(x=>x.id===id); if(j) navigator.clipboard.writeText(`${j.title} — ${j.company}\n${j.url}\n\n${j.description}`); };
 
@@ -169,12 +176,11 @@ function atsScore(job){
   const score=jobKeys.length?Math.round(matched.length/jobKeys.length*100):50;
   return {score, matched, missing, jobKeys};
 }
-window.tailorFor=id=>{
-  const job=jobs.find(x=>x.id===id); if(!job) return;
-  if(!profile || (!profile.name && !profile.rawText)){
-    alert('Primeiro salve seu perfil na aba 1 — envie o PDF ou preencha o formulário.');
-    document.querySelector('[data-tab="perfil"]').click(); return;
-  }
+// Gera UM currículo sob medida para UMA vaga específica — nunca um currículo
+// genérico reutilizado para todas. Cada chamada cruza as palavras-chave
+// daquela vaga com o perfil, reordena as experiências e reescreve o resumo
+// só para ela. Usado pelo botão individual e pelo modo lote (batch.js).
+function buildTailoredForJob(job){
   const {score, matched, missing, jobKeys}=atsScore(job);
   const topSkills=matched.slice(0,6);
   const summary=`${profile.title||'Profissional'} com experiência em ${topSkills.join(', ')||'desenvolvimento de software'}, buscando a vaga de ${job.title} na ${job.company}. ${profile.summary||''}`.slice(0,600);
@@ -185,7 +191,38 @@ window.tailorFor=id=>{
     const sb=SKILLS.filter(s=>b.toLowerCase().includes(s) && jobLow.includes(s)).length;
     return sb-sa;
   });
-  const item={id:'t-'+Date.now(), jobId:job.id, jobTitle:job.title, company:job.company, url:job.url, score, matched, missing, jobKeys, summary, experience:exp, createdAt:new Date().toLocaleString('pt-BR')};
+  return {id:'t-'+Date.now()+'-'+job.id, jobId:job.id, jobTitle:job.title, company:job.company, url:job.url, score, matched, missing, jobKeys, summary, experience:exp, createdAt:new Date().toLocaleString('pt-BR')};
+}
+window.buildTailoredForJob=buildTailoredForJob;
+function buildCoverLetter(t){
+  const p=profile;
+  return `Olá, equipe ${t.company},
+
+Meu nome é ${p.name||''} e estou me candidatando à vaga de ${t.jobTitle}.
+${t.summary}
+
+Minhas experiências mais relevantes para esta vaga incluem: ${(t.experience[0]||'').slice(0,200)}
+Tenho domínio em ${t.matched.slice(0,5).join(', ')||'desenvolvimento de software'} e estou pronto(a) para contribuir desde a primeira semana.
+
+Obrigado(a) pela consideração.
+${p.name||''} — ${p.email||''} — ${p.phone||''}`;
+}
+window.buildCoverLetter=buildCoverLetter;
+// Texto completo do currículo sob medida DESTA vaga (para copiar na candidatura assistida).
+window.tailoredCopyText=function(jobId){
+  const job=jobs.find(x=>x.id===jobId);
+  const t=tailored.find(x=>x.jobId===jobId);
+  if(!job) return '';
+  if(!t) return `Vaga: ${job.title} — ${job.company}`;
+  return `Currículo sob medida — ${t.jobTitle} (${t.company}) — Nota ATS ${t.score}%\n\nResumo: ${t.summary}\n\nHabilidades que batem com esta vaga: ${t.matched.join(', ')||'—'}\n\nExperiência (reordenada para esta vaga):\n${t.experience.map(e=>'- '+e).join('\n')}\n\nCarta de apresentação:\n${buildCoverLetter(t)}`;
+};
+window.tailorFor=id=>{
+  const job=jobs.find(x=>x.id===id); if(!job) return;
+  if(!profile || (!profile.name && !profile.rawText)){
+    alert('Primeiro salve seu perfil na aba 1 — envie o PDF ou preencha o formulário.');
+    document.querySelector('[data-tab="perfil"]').click(); return;
+  }
+  const item=buildTailoredForJob(job);
   tailored=[item,...tailored.filter(t=>t.jobId!==job.id)];
   if(typeof upsertApplication==='function') upsertApplication(job,'Currículo gerado');
   store.set('vagamatch_tailored',tailored);
@@ -222,17 +259,7 @@ function showPreview(t){
     <h3>Habilidades que batem com a vaga</h3><p>${t.matched.map(esc).join(' • ')||'—'}</p>
     <h3>Experiência — reordenada por relevância</h3><ul>${t.experience.map(e=>`<li>${esc(e)}</li>`).join('')||'<li>Adicione suas experiências na aba 1.</li>'}</ul>
     <h3>Formação</h3><p>${esc(p.education||'—')}</p>`;
-  $('#coverLetter').value=
-`Olá, equipe ${t.company},
-
-Meu nome é ${p.name||''} e estou me candidatando à vaga de ${t.jobTitle}.
-${t.summary}
-
-Minhas experiências mais relevantes para esta vaga incluem: ${(t.experience[0]||'').slice(0,200)}
-Tenho domínio em ${t.matched.slice(0,5).join(', ')||'desenvolvimento de software'} e estou pronto(a) para contribuir desde a primeira semana.
-
-Obrigado(a) pela consideração.
-${p.name||''} — ${p.email||''} — ${p.phone||''}`;
+  $('#coverLetter').value=buildCoverLetter(t);
   $('#resumePreview').scrollIntoView({behavior:'smooth'});
 }
 $('#closePreview').addEventListener('click',()=>{ $('#resumePreview').hidden=true; });
