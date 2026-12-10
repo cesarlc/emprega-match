@@ -1,4 +1,4 @@
-// VagaMatch v3 — Modo lote assistido
+// EmpregaMatch v3 — Modo lote assistido
 // Regra central, pedida pelo Cesar: UM currículo sob medida POR VAGA.
 // Nada de um currículo genérico para todas as vagas do lote.
 // Cada vaga selecionada passa, individualmente, por buildTailoredForJob():
@@ -11,10 +11,10 @@
 // para não violar os termos dos sites nem arriscar bloquear sua conta.
 // Abrir muitas abas de uma vez seria bloqueado pelo navegador, por isso
 // o lote anda em sequência, com sua confirmação entre uma vaga e a próxima.
-let batchSelected = new Set(JSON.parse(localStorage.getItem('vagamatch_batch') || '[]'));
+let batchSelected = new Set(JSON.parse(localStorage.getItem('empregamatch_batch') || '[]'));
 
 function saveBatchSelection() {
-  localStorage.setItem('vagamatch_batch', JSON.stringify([...batchSelected]));
+  localStorage.setItem('empregamatch_batch', JSON.stringify([...batchSelected]));
 }
 function selectedJobs() {
   return (typeof jobs !== 'undefined' ? jobs : []).filter(j => batchSelected.has(j.id));
@@ -59,7 +59,7 @@ window.updateBatchUI = function () {
     const t = (typeof tailored !== 'undefined' ? tailored : []).find(x => x.jobId === j.id);
     return `<div class="batch-item">
       <div><strong>${j.title}</strong> — ${j.company}</div>
-      <div class="muted">${t ? `✅ Currículo próprio gerado — Nota ATS ${t.score}% • ${t.createdAt}` : '○ Sem currículo próprio ainda — será gerado no lote'}</div>
+      <div class="muted">${t ? `<span class="material-symbols-rounded">check_circle</span> Currículo próprio gerado — Nota ATS ${t.score}% • ${t.createdAt}` : '○ Sem currículo próprio ainda — será gerado no lote'}</div>
     </div>`;
   }).join('');
 };
@@ -81,13 +81,13 @@ window.generateBatchTailored = function () {
     if (typeof upsertApplication === 'function') upsertApplication(job, 'Currículo gerado');
     results.push(item);
   });
-  store.set('vagamatch_tailored', tailored);
+  store.set('empregamatch_tailored', tailored);
   renderTailored();
   renderJobs();
   updateBatchUI();
   const scores = results.map(r => `${r.jobTitle} — ATS ${r.score}%`).join('\n• ');
-  batchStatus(`✅ ${results.length} currículo(s) gerado(s) — 1 por vaga, cada um com sua própria nota ATS.`);
-  alert(`✅ Lote pronto — 1 currículo por vaga:\n\n• ${scores}\n\nVeja cada um na aba “Currículos sob medida”. Nenhum currículo foi reutilizado entre vagas.`);
+  batchStatus(`${results.length} currículo(s) gerado(s) — 1 por vaga, cada um com sua própria nota ATS.`);
+  alert(`Lote pronto — 1 currículo por vaga:\n\n• ${scores}\n\nVeja cada um na aba “Currículos sob medida”. Nenhum currículo foi reutilizado entre vagas.`);
 };
 
 // Candidatura em lote, assistida e sequencial: 1 vaga por vez.
@@ -113,7 +113,7 @@ window.applyBatchAssisted = async function () {
     if (!t) {
       t = buildTailoredForJob(job);
       tailored = [t, ...tailored.filter(x => x.jobId !== job.id)];
-      store.set('vagamatch_tailored', tailored);
+      store.set('empregamatch_tailored', tailored);
       renderTailored();
     }
     const text = (typeof tailoredCopyText === 'function') ? tailoredCopyText(job.id) : t.summary;
@@ -127,16 +127,16 @@ window.applyBatchAssisted = async function () {
     if (i < sel.length - 1) {
       const next = sel[i + 1];
       const goOn = confirm(
-        `✅ Vaga ${done} de ${sel.length} pronta para enviar:\n\n${job.title} — ${job.company}\nNota ATS ${t.score}% — currículo próprio desta vaga copiado.\n\n1. Confirme o envio na aba da vaga que acabou de abrir.\n2. Clique OK aqui para ir para a próxima vaga:\n${next.title} — ${next.company}\n\nClique Cancelar para parar o lote aqui (as ${done} já marcadas ficam como “Candidatado”).`
+        `Vaga ${done} de ${sel.length} pronta para enviar:\n\n${job.title} — ${job.company}\nNota ATS ${t.score}% — currículo próprio desta vaga copiado.\n\n1. Confirme o envio na aba da vaga que acabou de abrir.\n2. Clique OK aqui para ir para a próxima vaga:\n${next.title} — ${next.company}\n\nClique Cancelar para parar o lote aqui (as ${done} já marcadas ficam como “Candidatado”).`
       );
       if (!goOn) {
-        batchStatus(`⏸️ Lote parado em ${done} de ${sel.length}. As vagas prontas já estão como “Candidatado” no acompanhamento.`);
+        batchStatus(`Lote parado em ${done} de ${sel.length}. As vagas prontas já estão como “Candidatado” no acompanhamento.`);
         return;
       }
     }
   }
-  batchStatus(`✅ Lote concluído: ${done} de ${sel.length} vaga(s) — cada uma com seu próprio currículo. Confirme o envio da última vaga na aba aberta.`);
-  alert(`✅ Lote concluído: ${done} vaga(s).\n\nCada vaga foi aberta com o seu próprio currículo sob medida copiado. Confirme o envio da última vaga no site — todas já estão marcadas como “Candidatado” no acompanhamento.`);
+  batchStatus(`Lote concluído: ${done} de ${sel.length} vaga(s) — cada uma com seu próprio currículo. Confirme o envio da última vaga na aba aberta.`);
+  alert(`Lote concluído: ${done} vaga(s).\n\nCada vaga foi aberta com o seu próprio currículo sob medida copiado. Confirme o envio da última vaga no site — todas já estão marcadas como “Candidatado” no acompanhamento.`);
 };
 
 document.getElementById('selectAllBatchBtn')?.addEventListener('click', selectAllBatch);

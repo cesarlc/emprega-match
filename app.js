@@ -1,14 +1,25 @@
-// VagaMatch — PWA 100% client-side. Dados ficam em localStorage.
+// EmpregaMatch — PWA 100% client-side. Dados ficam em localStorage.
 // Fontes ao vivo sem chave: Arbeitnow + Remotive. LinkedIn/Indeed/Gupy bloqueiam raspagem — por isso há importação manual + links oficiais.
+// Migração VagaMatch → EmpregaMatch (v4): quem já usava o app com o nome antigo
+// mantém perfil, vagas, currículos e candidaturas — as chaves antigas
+// 'vagamatch_*' são copiadas para 'empregamatch_*' na primeira abertura.
+(function migrateVagaMatchKeys(){
+  try{
+    ['profile','jobs','tailored','apps','accounts','oauth','users','session','cookies','batch'].forEach(k=>{
+      const oldK='vagamatch_'+k, newK='empregamatch_'+k;
+      if(localStorage.getItem(newK)===null && localStorage.getItem(oldK)!==null) localStorage.setItem(newK, localStorage.getItem(oldK));
+    });
+  }catch(e){ /* localStorage indisponível — o app segue sem dados salvos */ }
+})();
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const store = {
   get(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch{ return d } },
   set(k, v){ localStorage.setItem(k, JSON.stringify(v)) }
 };
-let profile = store.get('vagamatch_profile', null);
-let jobs = store.get('vagamatch_jobs', []);
-let tailored = store.get('vagamatch_tailored', []);
+let profile = store.get('empregamatch_profile', null);
+let jobs = store.get('empregamatch_jobs', []);
+let tailored = store.get('empregamatch_tailored', []);
 let currentTailored = null;
 
 const SKILLS = ["javascript","typescript","react","react native","node.js","node","python","java","c#","go","golang","php","ruby","aws","azure","gcp","google cloud","docker","kubernetes","sql","postgresql","mysql","mongodb","redis","git","github","gitlab","ci/cd","devops","terraform","linux","html","css","tailwind","next.js","vue","angular","graphql","rest","api rest","microserviços","microservices","agile","scrum","kanban","figma","jest","cypress","playwright","testing","tdd","machine learning","ia","inteligência artificial","llm","firebase","supabase","prisma","django","flask","spring","laravel","flutter","kotlin","swift","excel","power bi","inglês","english","liderança","comunicação"];
@@ -44,14 +55,14 @@ function readProfileForm(){
   return { name:$('#fName').value.trim(), title:$('#fTitle').value.trim(), email:$('#fEmail').value.trim(), phone:$('#fPhone').value.trim(), location:$('#fLocation').value.trim(), summary:$('#fSummary').value.trim(), experience:$('#fExperience').value.split('\n').map(s=>s.trim()).filter(Boolean), skills:$('#fSkills').value.split(',').map(s=>s.trim()).filter(Boolean), education:$('#fEducation').value.trim(), links:$('#fLinks').value.trim(), rawText:$('#resumeText').value.trim(), linkedin:$('#linkedinUrl').value.trim(), updatedAt:new Date().toISOString() };
 }
 $('#saveProfileBtn').addEventListener('click',()=>{
-  profile=readProfileForm(); store.set('vagamatch_profile',profile);
-  $('#profileStatus').textContent='✅ Perfil salvo no seu navegador. Agora busque uma vaga na aba 2.';
+  profile=readProfileForm(); store.set('empregamatch_profile',profile);
+  $('#profileStatus').textContent='Perfil salvo no seu navegador. Agora busque uma vaga na aba 2.';
 });
-$('#clearProfileBtn').addEventListener('click',()=>{ if(confirm('Limpar perfil salvo?')){ profile=null; localStorage.removeItem('vagamatch_profile'); location.reload(); }});
+$('#clearProfileBtn').addEventListener('click',()=>{ if(confirm('Limpar perfil salvo?')){ profile=null; localStorage.removeItem('empregamatch_profile'); location.reload(); }});
 $('#loadSampleBtn').addEventListener('click',()=>{
   const sample={name:'Cesar — Desenvolvedor de Software', title:'Desenvolvedor Full-Stack | React • Node • Python', email:'cesar@email.com', phone:'(11) 99999-9999', location:'São Paulo, SP — remoto / híbrido', summary:'Desenvolvedor full-stack com experiência em produtos SaaS, APIs REST e front-end em React. Foco em entregar produto rápido, com testes e boa experiência do usuário.', experience:['Desenvolvedor Full-Stack | Startup SaaS | 2023–2026 | Construí dashboards em React + Node e reduzi tempo de carregamento em 35%','Desenvolvedor Front-End | Agência digital | 2021–2023 | Entreguei 12 sites e landing pages em React e Next.js com foco em conversão','Freelancer — Empreendedor | 2020–2021 | Criei MVPs para clientes, do levantamento de requisitos ao deploy na AWS'], skills:['JavaScript','TypeScript','React','Next.js','Node.js','Python','PostgreSQL','AWS','Docker','Git','Jest','REST'], education:'Ciência da Computação — Universidade X, 2020', links:'github.com/cesar-dev — cesar.dev', rawText:'Cesar, Desenvolvedor Full-Stack, React, Node, Python, AWS, Docker.', linkedin:''};
-  profile=sample; store.set('vagamatch_profile',sample); fillProfileForm(sample);
-  $('#profileStatus').textContent='✅ Exemplo carregado. Edite com seus dados reais e clique em Salvar perfil.';
+  profile=sample; store.set('empregamatch_profile',sample); fillProfileForm(sample);
+  $('#profileStatus').textContent='Exemplo carregado. Edite com seus dados reais e clique em Salvar perfil.';
 });
 
 // PDF — pdf.js via CDN
@@ -64,13 +75,12 @@ async function extractPdf(file){
     let text='';
     for(let i=1;i<=pdf.numPages;i++){ const page=await pdf.getPage(i); const c=await page.getTextContent(); text+=c.items.map(it=>it.str).join(' ')+'\n'; }
     $('#resumeText').value=text.slice(0,12000);
-    // tenta preencher habilidades detectadas
-    const found=SKILLS.filter(s=>text.toLowerCase().includes(s));
-    if(found.length && !$('#fSkills').value) $('#fSkills').value=found.slice(0,15).join(', ');
-    const nameGuess=text.split('\n').find(l=>l.trim().length>2 && l.trim().length<60);
-    if(nameGuess && !$('#fName').value) $('#fName').value=nameGuess.trim();
-    $('#pdfStatus').textContent=`✅ PDF lido: ${pdf.numPages} página(s), ${text.length} caracteres. Revise o texto e clique em Salvar perfil.`;
-  }catch(e){ $('#pdfStatus').textContent='❌ Não consegui ler este PDF. Tente colar o texto manualmente no campo ao lado.'; }
+    $('#pdfStatus').textContent=`PDF lido: ${pdf.numPages} página(s), ${text.length} caracteres. Preenchendo o perfil automaticamente...`;
+    // Preenchimento automático (autofill.js): nome, título, e-mail, telefone,
+    // localização, resumo, experiências, habilidades e formação — sem digitar.
+    if(typeof autoFillFromText==='function') autoFillFromText(text, 'PDF');
+    else $('#pdfStatus').textContent=`PDF lido: ${pdf.numPages} página(s). Revise e clique em Salvar perfil.`;
+  }catch(e){ $('#pdfStatus').textContent='Não consegui ler este PDF. Tente colar o texto manualmente no campo ao lado.'; }
 }
 $('#pdfInput').addEventListener('change',e=>{ if(e.target.files[0]) extractPdf(e.target.files[0]); });
 const drop=$('#pdfDrop');
@@ -81,14 +91,14 @@ drop.addEventListener('click',()=>$('#pdfInput').click());
 // Backup / restore
 $('#exportDataBtn').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({profile,jobs,tailored},null,2)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='vagamatch-backup.json'; a.click();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='empregamatch-backup.json'; a.click();
 });
 $('#importDataInput').addEventListener('change',async e=>{
   const f=e.target.files[0]; if(!f) return;
   const data=JSON.parse(await f.text());
-  if(data.profile){profile=data.profile; store.set('vagamatch_profile',profile); fillProfileForm(profile);}
-  if(data.jobs){jobs=data.jobs; store.set('vagamatch_jobs',jobs); renderJobs();}
-  if(data.tailored){tailored=data.tailored; store.set('vagamatch_tailored',tailored); renderTailored();}
+  if(data.profile){profile=data.profile; store.set('empregamatch_profile',profile); fillProfileForm(profile);}
+  if(data.jobs){jobs=data.jobs; store.set('empregamatch_jobs',jobs); renderJobs();}
+  if(data.tailored){tailored=data.tailored; store.set('empregamatch_tailored',tailored); renderTailored();}
   alert('Backup restaurado.');
 });
 
@@ -117,8 +127,8 @@ async function searchJobs(){
   const samples=SAMPLE_JOBS.filter(j=>!q || (j.title+' '+j.description).toLowerCase().includes(q.toLowerCase().split(' ')[0]) || q.toLowerCase().includes('desenvolvedor') || q.toLowerCase().includes('developer'));
   if(src==='sample'){ results=samples; }
   else { results=[...results, ...samples.filter(s=>!results.some(r=>r.title===s.title))]; }
-  jobs=results.slice(0,30); store.set('vagamatch_jobs',jobs);
-  $('#searchStatus').textContent=results.length?`✅ ${results.length} vagas encontradas. Fontes ao vivo podem falhar por CORS/offline — nesse caso os exemplos entram para você testar o gerador de currículo.`:'Nenhuma vaga encontrada. Tente um termo mais amplo, como “developer” ou “React”.';
+  jobs=results.slice(0,30); store.set('empregamatch_jobs',jobs);
+  $('#searchStatus').textContent=results.length?`${results.length} vagas encontradas. Fontes ao vivo podem falhar por CORS/offline — nesse caso os exemplos entram para você testar o gerador de currículo.`:'Nenhuma vaga encontrada. Tente um termo mais amplo, como “developer” ou “React”.';
   renderJobs();
 }
 $('#searchBtn').addEventListener('click',searchJobs);
@@ -131,7 +141,7 @@ $('#openSitesBtn').addEventListener('click',()=>{
 $('#addManualBtn').addEventListener('click',()=>{
   const t=$('#mTitle').value.trim(); if(!t){ alert('Informe ao menos o título da vaga.'); return; }
   const job={id:'manual-'+Date.now(), title:t, company:$('#mCompany').value.trim()||'Empresa não informada', location:'—', remote:false, source:'Manual (colada por você)', url:$('#mUrl').value.trim()||'', posted:'Hoje', description:$('#mDesc').value.trim()};
-  jobs=[job,...jobs]; store.set('vagamatch_jobs',jobs); renderJobs();
+  jobs=[job,...jobs]; store.set('empregamatch_jobs',jobs); renderJobs();
   $('#mTitle').value=''; $('#mCompany').value=''; $('#mUrl').value=''; $('#mDesc').value='';
   document.getElementById('resultsTitle').scrollIntoView({behavior:'smooth'});
 });
@@ -148,11 +158,11 @@ function renderJobs(){
       <label class="batch-select"><input type="checkbox" ${checked} onchange="toggleBatchSelect('${j.id}', this.checked)"> Selecionar para o lote</label>
       <h3>${esc(j.title)}</h3>
       <div class="muted">${esc(j.company)} • ${esc(j.location)} • ${esc(j.source)} ${j.posted?('• '+esc(j.posted)):''}</div>
-      ${t?`<div class="muted">✅ Currículo próprio desta vaga gerado — Nota ATS <b>${t.score}%</b> • ${esc(t.createdAt)}</div>`:''}
+      ${t?`<div class="muted"><span class="material-symbols-rounded">check_circle</span> Currículo próprio desta vaga gerado — Nota ATS <b>${t.score}%</b> • ${esc(t.createdAt)}</div>`:''}
       <p>${esc((j.description||'').slice(0,300))}${(j.description||'').length>300?'…':''}</p>
       <div class="row">
-        <button class="btn primary" onclick="tailorFor('${j.id}')">✨ Gerar currículo sob medida</button>
-        <button class="btn" onclick="applyAssisted('${j.id}')">🚀 Candidatar-se (assistido)</button>
+        <button class="btn primary" onclick="tailorFor('${j.id}')"><span class="material-symbols-rounded">auto_awesome</span> Gerar currículo sob medida</button>
+        <button class="btn" onclick="applyAssisted('${j.id}')"><span class="material-symbols-rounded">rocket_launch</span> Candidatar-se (assistido)</button>
         ${j.url?`<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Abrir vaga original ↗</a>`:''}
         <button class="btn" onclick="copyJob('${j.id}')">Copiar descrição</button>
       </div>
@@ -225,7 +235,7 @@ window.tailorFor=id=>{
   const item=buildTailoredForJob(job);
   tailored=[item,...tailored.filter(t=>t.jobId!==job.id)];
   if(typeof upsertApplication==='function') upsertApplication(job,'Currículo gerado');
-  store.set('vagamatch_tailored',tailored);
+  store.set('empregamatch_tailored',tailored);
   renderTailored();
   showPreview(item);
   document.querySelector('[data-tab="sobmedida"]').click();
@@ -239,7 +249,7 @@ function renderTailored(){
     return `<article class="job">
       <h3>${esc(t.jobTitle)} — ${esc(t.company)}</h3>
       <div>Nota ATS: <span class="score ${cls}">${t.score}%</span> • gerado em ${esc(t.createdAt)}</div>
-      <div class="tags">${t.matched.map(m=>`<span class="tag">✓ ${esc(m)}</span>`).join('')}${t.missing.slice(0,6).map(m=>`<span class="tag miss">falta: ${esc(m)}</span>`).join('')}</div>
+      <div class="tags">${t.matched.map(m=>`<span class="tag"><span class="material-symbols-rounded">check</span> ${esc(m)}</span>`).join('')}${t.missing.slice(0,6).map(m=>`<span class="tag miss">falta: ${esc(m)}</span>`).join('')}</div>
       ${t.missing.length?`<p class="muted">Para subir a nota, inclua no currículo (se for verdade): <b>${esc(t.missing.slice(0,5).join(', '))}</b> — só adicione o que você realmente sabe.</p>`:''}
       <div class="row"><button class="btn primary" onclick="showPreviewById('${t.id}')">Ver currículo</button>${t.url?`<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Abrir vaga ↗</a>`:''}</div>
     </article>`;

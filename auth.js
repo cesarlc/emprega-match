@@ -1,15 +1,16 @@
-// VagaMatch v2 — Login local + reCAPTCHA v2
+// EmpregaMatch v2 — Login local + reCAPTCHA v2
 // Login local: e-mail + senha com hash SHA-256, guardado só no navegador (localStorage).
 // NÃO é autenticação de servidor. Para produção, use o backend em server/ com bcrypt + sessão.
 // reCAPTCHA v2: chave de TESTE do Google (sempre passa em localhost). Troque pela sua em
 // Google reCAPTCHA Admin → v2 Checkbox → copie a Site Key para RECAPTCHA_SITE_KEY e a Secret para o backend.
 const RECAPTCHA_SITE_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'; // CHAVE DE TESTE — troque em produção
 let captchaOk = false;
-let currentUser = JSON.parse(localStorage.getItem('vagamatch_session')||'null');
+let currentUser = JSON.parse(localStorage.getItem('empregamatch_session')||'null');
+// O salt 'vagamatch:' é mantido de propósito: mudar quebraria o login local de quem já criou conta.
 function hashPass(p){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode('vagamatch:'+p)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')); }
-function getUsers(){ return JSON.parse(localStorage.getItem('vagamatch_users')||'{}'); }
-function saveUsers(u){ localStorage.setItem('vagamatch_users', JSON.stringify(u)); }
-window.onCaptchaOk = function(){ captchaOk=true; const s=document.getElementById('captchaStatus'); if(s) s.textContent='✅ reCAPTCHA validado.'; };
+function getUsers(){ return JSON.parse(localStorage.getItem('empregamatch_users')||'{}'); }
+function saveUsers(u){ localStorage.setItem('empregamatch_users', JSON.stringify(u)); }
+window.onCaptchaOk = function(){ captchaOk=true; const s=document.getElementById('captchaStatus'); if(s) s.textContent='reCAPTCHA validado.'; };
 window.onCaptchaExpired = function(){ captchaOk=false; };
 function renderCaptcha(){
   const el=document.getElementById('recaptchaBox'); if(!el) return;
@@ -27,7 +28,7 @@ function captchaPassed(){
 function updateAuthUI(){
   const btn=document.getElementById('authBtn'); const label=document.getElementById('authUserLabel');
   if(currentUser){ if(btn) btn.textContent='Sair ('+currentUser.email+')'; if(label) label.textContent='Logado como '+currentUser.email; }
-  else { if(btn) btn.textContent='🔐 Entrar / Criar conta'; if(label) label.textContent='Você está no modo visitante — seus dados ficam neste aparelho.'; }
+  else { if(btn) btn.textContent='<span class="material-symbols-rounded">lock</span> Entrar / Criar conta'; if(label) label.textContent='Você está no modo visitante — seus dados ficam neste aparelho.'; }
   if(typeof renderCentral==='function') renderCentral();
 }
 async function doSignup(){
@@ -38,8 +39,8 @@ async function doSignup(){
   const users=getUsers(); if(users[email]){ alert('Já existe conta com este e-mail. Use Entrar.'); return; }
   users[email]={hash:await hashPass(pass), createdAt:new Date().toISOString()};
   saveUsers(users); currentUser={email, at:new Date().toISOString()};
-  localStorage.setItem('vagamatch_session', JSON.stringify(currentUser));
-  document.getElementById('authStatus').textContent='✅ Conta criada e login feito.';
+  localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
+  document.getElementById('authStatus').textContent='Conta criada e login feito.';
   updateAuthUI();
 }
 async function doLogin(){
@@ -49,11 +50,11 @@ async function doLogin(){
   const users=getUsers(); const u=users[email];
   if(!u || u.hash!==await hashPass(pass)){ alert('E-mail ou senha inválidos.'); return; }
   currentUser={email, at:new Date().toISOString()};
-  localStorage.setItem('vagamatch_session', JSON.stringify(currentUser));
-  document.getElementById('authStatus').textContent='✅ Login feito. Bem-vindo(a) de volta.';
+  localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
+  document.getElementById('authStatus').textContent='Login feito. Bem-vindo(a) de volta.';
   updateAuthUI();
 }
-function doLogout(){ currentUser=null; localStorage.removeItem('vagamatch_session'); captchaOk=false; updateAuthUI(); }
+function doLogout(){ currentUser=null; localStorage.removeItem('empregamatch_session'); captchaOk=false; updateAuthUI(); }
 document.getElementById('authBtn')?.addEventListener('click',()=>{
   if(currentUser){ if(confirm('Sair da conta? Seus dados locais continuam salvos neste aparelho.')) doLogout(); return; }
   document.getElementById('authModal').hidden=false; renderCaptcha();

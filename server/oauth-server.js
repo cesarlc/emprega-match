@@ -1,4 +1,4 @@
-// VagaMatch — Backend OAuth + servidor do PWA (Node.js + Express)
+// EmpregaMatch — Backend OAuth + servidor do PWA (Node.js + Express)
 // Uso local: npm install express
 //      LINKEDIN_CLIENT_ID=... LINKEDIN_CLIENT_SECRET=... REDIRECT_URI=http://localhost:3001/auth/linkedin/callback node oauth-server.js
 // Uso em produção (Hostinger Node / NextStageFlow): start = node server/oauth-server.js
@@ -55,4 +55,4 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   res.redirect(`${frontend}/index.html?linkedin=connected`);
 });
 app.get('/health', (req, res) => res.json({ ok: true }));
-app.listen(PORT, () => console.log(`VagaMatch em http://localhost:${PORT} — servindo ${STATIC_ROOT}`));
+app.listen(PORT, () => console.log(`EmpregaMatch em http://localhost:${PORT} — servindo ${STATIC_ROOT}`));

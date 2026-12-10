@@ -1,4 +1,15 @@
-# VagaMatch — PWA: currículo sob medida para cada vaga
+# EmpregaMatch — PWA: currículo sob medida para cada vaga
+
+> **Novo nome (v4, 10/12/2026):** o projeto era **VagaMatch** e passou a se chamar **EmpregaMatch** — nome parecido, verificado em busca na web em 2026-12-10 sem produto com esse nome exato (VagaFit, VagaCerta, VagaIdeal e CarreirasMatch já existem e foram descartados). O repositório no GitHub continua `cesarlc/vagas-match` até que o dono decida renomeá-lo; a marca, o PWA e a logo são EmpregaMatch. Quem já usava o VagaMatch mantém os dados: as chaves `vagamatch_*` do localStorage são migradas para `empregamatch_*` na primeira abertura.
+
+## v4 — Preenchimento automático, ícones Material e botões padronizados (10/12/2026)
+- **Preenchimento automático (`autofill.js`):** envie o PDF do currículo ou o PDF exportado do LinkedIn (LinkedIn → perfil → Mais → Salvar como PDF), ou cole o texto do perfil e clique em “Preencher automaticamente”. O parser extrai nome, título, e-mail, telefone, localização, resumo, experiências, habilidades, formação e links, preenche o formulário e já salva — você só revisa o que faltar. Nada é inventado: só o que está no documento.
+  - Por que não ler o LinkedIn direto pela URL? O LinkedIn bloqueia leitura do perfil público pelo navegador (exige login e bloqueia raspagem) e não há API pública para isso — por isso o caminho automático é o PDF exportado ou o texto colado.
+- **Ícones Material:** todos os ícones da interface usam Material Symbols Rounded (o mesmo conjunto de ícones do Material UI), via Google Fonts — nada de emojis como ícone. O Material UI em si é uma biblioteca React, e o app é um PWA em HTML/JS puro; reescrevê-lo em React só pelos ícones não valia a pena, então usamos os ícones oficiais do Material.
+- **Botões padronizados:** todos os botões têm a mesma altura (40px, 44px no principal), com ícone + texto alinhados — inclusive Entrar / Criar conta, Backup e Restaurar no topo.
+- **Logo nova:** `icons/icon.svg` e `icons/logo-empregamatch-512.png` — maleta com check em verde-azulado, com o nome EmpregaMatch.
+
+## v3 — Modo lote assistido (10/12/2026)
 
 Feito para o Cesar, desenvolvedor de software empreendedor.
 Interface em pt-BR. Funciona 100% no navegador, sem servidor e sem custo.
@@ -37,7 +48,7 @@ python3 -m http.server 8000
 ```
 Opção 2 — duplo clique em `index.html` (funciona, mas sem service worker offline).
 
-Para instalar como app: no Chrome/Edge, menu ⋮ → “Instalar VagaMatch” / “Instalar app”.
+Para instalar como app: no Chrome/Edge, menu ⋮ → “Instalar EmpregaMatch” / “Instalar app”.
 
 ## Arquivos
 - `index.html` — interface
@@ -62,7 +73,7 @@ Aba **Central** (🏠): perfil, contas conectadas, vagas encontradas, currículo
 
 ### Contas conectadas (aba 2)
 - **LinkedIn — OAuth real:** Sign In with LinkedIn (openid, profile, email). Configure `server/oauth-server.js` com `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` e Redirect URI. Sem backend, o app marca "modo demonstração" e avisa na tela.
-- **Gupy, Glassdoor, Indeed, InfoJobs, Catho — login assistido:** não há API pública para candidatos. Você entra no site oficial (o app abre o site), confirma aqui que está logado, e o app deixa a candidatura pronta. Sem senha no VagaMatch, sem raspagem.
+- **Gupy, Glassdoor, Indeed, InfoJobs, Catho — login assistido:** não há API pública para candidatos. Você entra no site oficial (o app abre o site), confirma aqui que está logado, e o app deixa a candidatura pronta. Sem senha no EmpregaMatch, sem raspagem.
 - **Candidatura assistida:** botão “Candidatar-se (assistido)” exige reCAPTCHA validado, copia o currículo sob medida, abre a vaga original e marca como Candidatado. Você confirma no site — candidatura 100% automática violaria os termos e poderia bloquear sua conta.
 
 ### Login + reCAPTCHA v2

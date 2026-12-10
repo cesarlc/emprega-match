@@ -1,9 +1,9 @@
-// VagaMatch v2 — Central + Acompanhamento de vagas (funil)
+// EmpregaMatch v2 — Central + Acompanhamento de vagas (funil)
 // Centraliza tudo: perfil, contas, vagas, currículos sob medida e candidaturas.
 // Status: Novo → Currículo gerado → Candidatado → Entrevista → Oferta / Rejeitado
 const STATUSES=['Novo','Currículo gerado','Candidatado','Entrevista','Oferta','Rejeitado'];
-let applications = JSON.parse(localStorage.getItem('vagamatch_apps')||'[]');
-function saveApps(){ localStorage.setItem('vagamatch_apps', JSON.stringify(applications)); }
+let applications = JSON.parse(localStorage.getItem('empregamatch_apps')||'[]');
+function saveApps(){ localStorage.setItem('empregamatch_apps', JSON.stringify(applications)); }
 function upsertApplication(job, status){
   const ex=applications.find(a=>a.jobId===job.id);
   if(ex){ ex.status=status||ex.status; ex.updatedAt=new Date().toLocaleString('pt-BR'); }
@@ -29,7 +29,7 @@ window.applyAssisted=function(jobId){
   navigator.clipboard?.writeText(text).catch(()=>{});
   upsertApplication(job,'Candidatado');
   if(job.url) window.open(job.url,'_blank');
-  alert('✅ Pronto para candidatar-se:\n\n1. Currículo sob medida + resumo copiados.\n2. A vaga original abriu em outra aba.\n3. Cole / anexe o PDF exportado lá e confirme a candidatura no site.\n\nMarquei como “Candidatado” no acompanhamento.');
+  alert('Pronto para candidatar-se:\n\n1. Currículo sob medida + resumo copiados.\n2. A vaga original abriu em outra aba.\n3. Cole / anexe o PDF exportado lá e confirme a candidatura no site.\n\nMarquei como “Candidatado” no acompanhamento.');
 };
 function renderTracking(){
   const el=document.getElementById('trackingList'); if(!el) return;
@@ -40,15 +40,15 @@ function renderTracking(){
     <h3>${a.title} — ${a.company}</h3>
     <div class="muted">${a.source} • criada ${a.createdAt} • atualizada ${a.updatedAt} ${a.url?`• <a href="${a.url}" target="_blank" rel="noopener">ver vaga ↗</a>`:''}</div>
     <div class="row"><label>Status <select onchange="setAppStatus('${a.id}',this.value)">${STATUSES.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join('')}</select></label>
-    <button class="btn" onclick="setAppNote('${a.id}')">📝 Anotação</button>
+    <button class="btn" onclick="setAppNote('${a.id}')"><span class="material-symbols-rounded">edit_note</span> Anotação</button>
     <button class="btn danger-ghost" onclick="deleteApp('${a.id}')">Excluir</button></div>
-    ${a.notes?`<p>📝 ${a.notes}</p>`:''}
+    ${a.notes?`<p><span class="material-symbols-rounded">edit_note</span> ${a.notes}</p>`:''}
   </article>`).join('');
 }
 function renderCentral(){
   const el=document.getElementById('centralStats'); if(!el) return;
-  const prof=JSON.parse(localStorage.getItem('vagamatch_profile')||'null');
-  const accs=JSON.parse(localStorage.getItem('vagamatch_accounts')||'{}');
+  const prof=JSON.parse(localStorage.getItem('empregamatch_profile')||'null');
+  const accs=JSON.parse(localStorage.getItem('empregamatch_accounts')||'{}');
   const nJobs=(typeof jobs!=='undefined'?jobs.length:0);
   const nTail=(typeof tailored!=='undefined'?tailored.length:0);
   const counts={}; applications.forEach(a=>counts[a.status]=(counts[a.status]||0)+1);
@@ -58,7 +58,7 @@ function renderCentral(){
     <div class="step"><b>${nJobs}</b><span><strong>Vagas encontradas</strong><br>${nTail} currículos sob medida</span></div>
     <div class="step"><b>${applications.length}</b><span><strong>Candidaturas</strong><br>${Object.entries(counts).map(([k,v])=>k+': '+v).join(' • ')||'Nenhuma ainda'}</span></div>`;
   const next=document.getElementById('centralNext'); if(next){
-    next.innerHTML=applications.filter(a=>a.status==='Entrevista').length?'<p>🎯 Você tem entrevista(s) marcada(s) — revise o currículo sob medida e a carta antes.</p>':applications.length?'<p>Próximo passo: avance a candidatura mais promissora para “Entrevista” ou gere um novo currículo sob medida.</p>':'<p>Próximo passo: complete o perfil, conecte o LinkedIn e busque sua vaga desejada.</p>';
+    next.innerHTML=applications.filter(a=>a.status==='Entrevista').length?'<p><span class="material-symbols-rounded">target</span> Você tem entrevista(s) marcada(s) — revise o currículo sob medida e a carta antes.</p>':applications.length?'<p>Próximo passo: avance a candidatura mais promissora para “Entrevista” ou gere um novo currículo sob medida.</p>':'<p>Próximo passo: complete o perfil, conecte o LinkedIn e busque sua vaga desejada.</p>';
   }
   renderTracking();
 }
