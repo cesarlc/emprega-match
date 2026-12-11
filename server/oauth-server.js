@@ -10,9 +10,11 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const app = express();
+app.use(express.json());
 const PORT = process.env.PORT || 3001;
 const CLIENT_ID = process.env.LINKEDIN_CLIENT_ID || '';
 const CLIENT_SECRET = process.env.LINKEDIN_CLIENT_SECRET || '';
+const RECAPTCHA_SECRET = process.env.RECAPTCHA_SECRET || '';
 const REDIRECT_URI = process.env.REDIRECT_URI || `http://localhost:3001/auth/linkedin/callback`;
 const FRONTEND = process.env.FRONTEND_URL || '';
 
@@ -55,4 +57,22 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   res.redirect(`${frontend}/index.html?linkedin=connected`);
 });
 app.get('/health', (req, res) => res.json({ ok: true }));
+
+// Validação do reCAPTCHA v2 no servidor (a Secret NUNCA vai para o front-end).
+// O front chama POST /api/verify-captcha {token} depois que o usuário resolve
+// o desafio; sem RECAPTCHA_SECRET configurado, responde verified:false e o
+// front mantém só a validação feita no navegador.
+app.post('/api/verify-captcha', async (req, res) => {
+  const token = req.body && req.body.token;
+  if (!token) return res.status(400).json({ ok: false, error: 'missing token' });
+  if (!RECAPTCHA_SECRET) return res.json({ ok: true, verified: false, reason: 'RECAPTCHA_SECRET não configurado no servidor' });
+  try {
+    const params = new URLSearchParams({ secret: RECAPTCHA_SECRET, response: token });
+    const r = await fetch('https://www.google.com/recaptcha/api/siteverify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params });
+    const data = await r.json();
+    return res.json({ ok: !!data.success, verified: true });
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: 'falha ao validar com o Google' });
+  }
+});
 app.listen(PORT, () => console.log(`EmpregaMatch em http://localhost:${PORT} — servindo ${STATIC_ROOT}`));

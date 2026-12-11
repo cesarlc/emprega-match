@@ -224,12 +224,13 @@
 
 <!-- Modal login -->
 <div id="authModal" class="modal" hidden><div class="modal-card">
-  <div class="row between"><h3><span class="material-symbols-rounded">lock</span> <span data-i18n="authTitle">Entrar / Criar conta</span></h3><button id="closeAuth" class="btn ghost">✕</button></div>
-  <p class="muted" data-i18n="authText">Login local (neste aparelho). Senha com hash SHA-256, guardada só no seu navegador. Para produção, use o backend em <code>server/</code>.</p>
+  <div class="row between"><h3><span class="material-symbols-rounded">lock</span> <span data-i18n="authTitle">Entrar / Criar conta</span></h3><button id="closeAuth" class="btn ghost" aria-label="Fechar"><span class="material-symbols-rounded">close</span></button></div>
   <label><span data-i18n="fEmail">E-mail</span> <input id="authEmail" type="email" placeholder="voce@email.com"></label>
   <label><span data-i18n="authPass">Senha</span> <input id="authPass" type="password" placeholder="mínimo 6 caracteres"></label>
-  <div id="recaptchaBox" class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>
-  <p id="captchaStatus" class="muted">reCAPTCHA v2 — chave de TESTE do Google. Troque pela sua chave em <code>auth.js</code> (RECAPTCHA_SITE_KEY) e valide no backend.</p>
+  <!-- A chave fica SÓ em auth.js (RECAPTCHA_SITE_KEY) — não coloque data-sitekey
+       aqui: a classe g-recaptcha faria o Google renderizar o widget sozinho e
+       o auth.js tentaria renderizar de novo no mesmo lugar. -->
+  <div id="recaptchaBox"></div>
   <div class="row"><button id="loginBtn" class="btn primary"><span data-i18n="loginBtn">Entrar</span></button><button id="signupBtn" class="btn"><span data-i18n="signupBtn">Criar conta</span></button><button id="logoutBtn" class="btn danger-ghost"><span data-i18n="logoutBtn">Sair</span></button></div>
   <p id="authStatus" class="muted"></p>
 </div></div>

@@ -30,6 +30,29 @@ test('modal de login abre e criar conta + entrar funcionam (fallback offline)', 
   await expect(page.locator('#authStatus')).toContainText('Login feito');
 });
 
+test('reCAPTCHA: chave em um só lugar, modal limpo e fechar funciona', async ({ page }) => {
+  await page.route('**/recaptcha/**', (route) => route.abort());
+  await gotoApp(page);
+  // A chave NÃO pode estar duplicada no HTML: sem class g-recaptcha e sem
+  // data-sitekey, o Google não renderiza sozinho e o auth.js renderiza uma vez.
+  const box = page.locator('#recaptchaBox');
+  await expect(box).not.toHaveClass(/g-recaptcha/);
+  await expect(box).not.toHaveAttribute('data-sitekey', /.+/);
+  await page.click('#authBtn');
+  await expect(page.locator('#authModal')).toBeVisible();
+  // Modal limpo: sem o parágrafo de "login local" e sem o texto de status
+  // do reCAPTCHA — mensagens de desenvolvedor não aparecem para o usuário.
+  await expect(page.locator('[data-i18n="authText"]')).toHaveCount(0);
+  await expect(page.locator('#captchaStatus')).toHaveCount(0);
+  // O fallback offline continua aparecendo quando o Google não carrega.
+  await expect(page.locator('#captchaFallback')).toBeVisible();
+  // O botão de fechar usa ícone Material (close), não o caractere ✕ que
+  // virava um quadrado vazio em alguns navegadores — e fecha o modal.
+  await expect(page.locator('#closeAuth .material-symbols-rounded')).toHaveText('close');
+  await page.click('#closeAuth');
+  await expect(page.locator('#authModal')).toBeHidden();
+});
+
 test('senha errada não entra', async ({ page }) => {
   await page.route('**/recaptcha/**', (route) => route.abort());
   await gotoApp(page);

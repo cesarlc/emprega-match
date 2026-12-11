@@ -14,6 +14,24 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.2 — Modal de login limpo (10/12/2026)
+- **Mensagens removidas do modal:** saíram o parágrafo “Login local (neste aparelho). Senha com hash SHA-256…” e o texto de status do reCAPTCHA — eram informações de desenvolvedor, não do usuário. O aviso de chave de teste agora vai só para o console do navegador (`console.warn`). O feedback de ação (“Conta criada”, “Login feito”) continua.
+- **Ícone de fechar arrumado:** o botão usava o caractere `✕`, que virava um quadrado vazio em alguns navegadores. Agora usa o ícone Material `close`, igual ao resto do app, com `aria-label="Fechar"`.
+
+## v5.1 — reCAPTCHA v2 de verdade (10/12/2026)
+- **Chave em um só lugar:** a Site Key fica só em `auth.js`, na constante `RECAPTCHA_SITE_KEY`. O `index.html` não tem mais `data-sitekey` nem `class="g-recaptcha"` — antes, o Google renderizava o widget sozinho e o `auth.js` tentava renderizar de novo no mesmo lugar, o que derrubava o widget para o checkbox offline.
+- **Espera o script do Google:** ao abrir o login, o código agora aguarda até 2s o `grecaptcha` carregar (o script é `async`) antes de cair no checkbox offline.
+- **Validação no servidor:** o backend (`server/oauth-server.js`) ganhou `POST /api/verify-captcha`, que confere o token no Google usando `RECAPTCHA_SECRET` (de `server/.env`, nunca no front-end nem no GitHub). Sem backend, a validação fica só no navegador e o login segue normalmente.
+- **Aviso de chave de teste:** enquanto a chave de teste estiver configurada, o modal mostra o aviso; com chave real, ele some.
+
+## reCAPTCHA v2 — chave real (sem passar a chave para ninguém)
+1. Abra https://www.google.com/recaptcha/admin e crie as chaves: tipo **v2 — "Não sou um robô"** (Checkbox), domínio `emprega-match.nextstageflow.tech` (adicione `localhost` também para testar local).
+2. **Site Key** → cole em `auth.js`, na linha `const RECAPTCHA_SITE_KEY = '...'`, no lugar da chave de teste. É o único lugar do front-end — não coloque a chave no `index.html`.
+3. **Secret Key** → cole em `server/.env`, na linha `RECAPTCHA_SECRET=...`. Nunca coloque a Secret no front-end, no `index.html` nem no GitHub.
+4. Suba a mudança: `git push` na `main` dispara o deploy para a Hostinger e o widget real passa a aparecer no login.
+5. **Limite da hospedagem atual:** o site no ar é estático (Hostinger compartilhada) e o `server/` não é enviado no deploy — por isso a validação do token no servidor só acontece onde o `server/oauth-server.js` estiver rodando (VPS ou hospedagem Node). Sem ele, o widget real funciona no navegador, mas o token não é conferido no servidor.
+6. ✅ **Site Key real já configurada** (2026-12-10, commit `cf837b2` do Cesar). Falta só a Secret em `server/.env`, no servidor Node, para a validação no servidor funcionar.
+
 ## v5 — Internacionalização, filtros e vagas internacionais (10/12/2026)
 - **Internacionalização (`i18n.js`, 12 idiomas):** português, inglês, espanhol, francês, alemão, italiano, holandês, polonês, russo, japonês, chinês e árabe. O idioma é detectado automaticamente pelo **país do IP** de quem acessa (ipwho.is, sem chave; sem IP ou sem país mapeado, usa o idioma do navegador) e pode ser trocado no seletor do topo — a escolha fica salva no navegador. Sem tradução para uma chave, cai para inglês e depois português.
 - **Filtros de busca:** tipo de vaga (tempo integral, meio período, contrato, estágio, freelancer), tipo de trabalho (**remoto, híbrido ou presencial**) e localização, além da fonte.

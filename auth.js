@@ -1,16 +1,43 @@
 // EmpregaMatch v2 — Login local + reCAPTCHA v2
 // Login local: e-mail + senha com hash SHA-256, guardado só no navegador (localStorage).
 // NÃO é autenticação de servidor. Para produção, use o backend em server/ com bcrypt + sessão.
-// reCAPTCHA v2: chave de TESTE do Google (sempre passa em localhost). Troque pela sua em
-// Google reCAPTCHA Admin → v2 Checkbox → copie a Site Key para RECAPTCHA_SITE_KEY e a Secret para o backend.
-const RECAPTCHA_SITE_KEY = '6LfsvEQuAAAAAPFK2YechBrT3CxOPX6cUuGclhA5'; // CHAVE DE TESTE — troque em produção
+//
+// reCAPTCHA v2 — CHAVE REAL (sem passar a chave para ninguém):
+//   1. Crie as chaves em https://www.google.com/recaptcha/admin
+//      (tipo "v2 — Não sou um robô", domínio emprega-match.nextstageflow.tech).
+//   2. Site Key  → cole AQUI, em RECAPTCHA_SITE_KEY (único lugar do front-end).
+//   3. Secret Key → cole em server/.env, em RECAPTCHA_SECRET (NUNCA no front-end
+//      nem no GitHub). O backend valida o token em POST /api/verify-captcha.
+//   Detalhes em README.md → "reCAPTCHA v2 — chave real".
+const TEST_SITE_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'; // chave de TESTE do Google
+// Site Key real, colada pelo Cesar no GitHub (commit cf837b2). É uma chave
+// pública por desenho — ela vai no código do front-end mesmo. A Secret é que
+// nunca vai para o repo: fica só em server/.env (RECAPTCHA_SECRET).
+const RECAPTCHA_SITE_KEY = '6LfsvEQuAAAAAPFK2YechBrT3CxOPX6cUuGclhA5';
 let captchaOk = false;
 let currentUser = JSON.parse(localStorage.getItem('empregamatch_session')||'null');
 // O salt 'vagamatch:' é mantido de propósito: mudar quebraria o login local de quem já criou conta.
 function hashPass(p){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode('vagamatch:'+p)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')); }
 function getUsers(){ return JSON.parse(localStorage.getItem('empregamatch_users')||'{}'); }
 function saveUsers(u){ localStorage.setItem('empregamatch_users', JSON.stringify(u)); }
-window.onCaptchaOk = function(){ captchaOk=true; const s=document.getElementById('captchaStatus'); if(s) s.textContent='reCAPTCHA validado.'; };
+// Aviso de chave de teste vai para o console do navegador, não para a tela:
+// é informação de desenvolvedor, o usuário não precisa ver.
+if(RECAPTCHA_SITE_KEY===TEST_SITE_KEY) console.warn('EmpregaMatch: reCAPTCHA v2 com chave de TESTE do Google. Troque pela sua chave em auth.js (RECAPTCHA_SITE_KEY). Veja README.md → reCAPTCHA.');
+// O callback do Google recebe o token. O desafio já foi resolvido no navegador,
+// mas o token só é confiável de verdade depois de validado no servidor —
+// por isso tentamos POST /api/verify-captcha (backend em server/).
+// Sem backend (hospedagem estática, como a Hostinger), a validação fica só
+// no navegador e o login segue normalmente.
+window.onCaptchaOk = async function(token){
+  captchaOk=true;
+  if(!token) return;
+  try{
+    const r=await fetch('/api/verify-captcha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+    if(!r.ok) return; // sem backend por perto — mantém a validação do navegador
+    const d=await r.json();
+    if(d.ok===false && d.verified!==false){ captchaOk=false; alert('reCAPTCHA não validado pelo servidor. Tente novamente.'); if(window.grecaptcha) grecaptcha.reset(); }
+  }catch(e){ /* sem backend — mantém a validação do navegador */ }
+};
 window.onCaptchaExpired = function(){ captchaOk=false; };
 function renderCaptchaFallback(){
   const el=document.getElementById('recaptchaBox'); if(!el || el.dataset.rendered) return;
@@ -18,16 +45,22 @@ function renderCaptchaFallback(){
   document.getElementById('captchaFallback').addEventListener('change',e=>{captchaOk=e.target.checked;});
   el.dataset.rendered='1';
 }
+let captchaTries = 0;
 function renderCaptcha(){
   const el=document.getElementById('recaptchaBox'); if(!el) return;
+  if(el.dataset.rendered) return;
+  // O script do Google carrega com async/defer: abrir o login rápido demais
+  // fazia o código desistir na hora e cair no checkbox offline. Agora espera
+  // até 2s pelo grecaptcha antes de desistir.
   // Sem o script do Google (offline ou bloqueado), o login ficava travado
   // sem nenhuma forma de confirmar — por isso o checkbox de fallback.
   // Isso também deixa o login testável nos testes automatizados (Playwright).
-  if(!window.grecaptcha){ renderCaptchaFallback(); return; }
-  if(!el.dataset.rendered){
-    try{ grecaptcha.render(el,{sitekey:RECAPTCHA_SITE_KEY, callback:window.onCaptchaOk, 'expired-callback':window.onCaptchaExpired}); el.dataset.rendered='1'; }
-    catch(e){ renderCaptchaFallback(); }
+  if(!window.grecaptcha){
+    if(captchaTries<10){ captchaTries++; setTimeout(renderCaptcha,200); return; }
+    renderCaptchaFallback(); return;
   }
+  try{ grecaptcha.render(el,{sitekey:RECAPTCHA_SITE_KEY, callback:window.onCaptchaOk, 'expired-callback':window.onCaptchaExpired}); el.dataset.rendered='1'; }
+  catch(e){ renderCaptchaFallback(); }
 }
 function captchaPassed(){
   if(captchaOk) return true;
