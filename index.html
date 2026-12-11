@@ -224,7 +224,10 @@
 
 <!-- Modal login -->
 <div id="authModal" class="modal" hidden><div class="modal-card">
-  <div class="row between"><h3><span class="material-symbols-rounded">lock</span> <span data-i18n="authTitle">Entrar / Criar conta</span></h3><button id="closeAuth" class="btn ghost" aria-label="Fechar"><span class="material-symbols-rounded">close</span></button></div>
+  <!-- O X de fechar é um SVG embutido, não um ícone da fonte Material: a fonte
+       vem do Google Fonts e, se ela não carregar, o ícone some. O SVG sempre
+       renderiza, com ou sem a fonte. -->
+  <div class="row between"><h3><span class="material-symbols-rounded">lock</span> <span data-i18n="authTitle">Entrar / Criar conta</span></h3><button id="closeAuth" class="btn ghost" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <label><span data-i18n="fEmail">E-mail</span> <input id="authEmail" type="email" placeholder="voce@email.com"></label>
   <label><span data-i18n="authPass">Senha</span> <input id="authPass" type="password" placeholder="mínimo 6 caracteres"></label>
   <!-- A chave fica SÓ em auth.js (RECAPTCHA_SITE_KEY) — não coloque data-sitekey
