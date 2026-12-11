@@ -12,11 +12,21 @@ function getUsers(){ return JSON.parse(localStorage.getItem('empregamatch_users'
 function saveUsers(u){ localStorage.setItem('empregamatch_users', JSON.stringify(u)); }
 window.onCaptchaOk = function(){ captchaOk=true; const s=document.getElementById('captchaStatus'); if(s) s.textContent='reCAPTCHA validado.'; };
 window.onCaptchaExpired = function(){ captchaOk=false; };
+function renderCaptchaFallback(){
+  const el=document.getElementById('recaptchaBox'); if(!el || el.dataset.rendered) return;
+  el.innerHTML='<label><input type="checkbox" id="captchaFallback"> Não sou um robô (modo offline — marque para continuar)</label>';
+  document.getElementById('captchaFallback').addEventListener('change',e=>{captchaOk=e.target.checked;});
+  el.dataset.rendered='1';
+}
 function renderCaptcha(){
   const el=document.getElementById('recaptchaBox'); if(!el) return;
-  if(window.grecaptcha && !el.dataset.rendered){
+  // Sem o script do Google (offline ou bloqueado), o login ficava travado
+  // sem nenhuma forma de confirmar — por isso o checkbox de fallback.
+  // Isso também deixa o login testável nos testes automatizados (Playwright).
+  if(!window.grecaptcha){ renderCaptchaFallback(); return; }
+  if(!el.dataset.rendered){
     try{ grecaptcha.render(el,{sitekey:RECAPTCHA_SITE_KEY, callback:window.onCaptchaOk, 'expired-callback':window.onCaptchaExpired}); el.dataset.rendered='1'; }
-    catch(e){ el.innerHTML='<label><input type="checkbox" id="captchaFallback"> Não sou um robô (modo offline — marque para continuar)</label>'; document.getElementById('captchaFallback').addEventListener('change',e=>{captchaOk=e.target.checked;}); }
+    catch(e){ renderCaptchaFallback(); }
   }
 }
 function captchaPassed(){
@@ -27,8 +37,14 @@ function captchaPassed(){
 }
 function updateAuthUI(){
   const btn=document.getElementById('authBtn'); const label=document.getElementById('authUserLabel');
-  if(currentUser){ if(btn) btn.textContent='Sair ('+currentUser.email+')'; if(label) label.textContent='Logado como '+currentUser.email; }
-  else { if(btn) btn.textContent='<span class="material-symbols-rounded">lock</span> Entrar / Criar conta'; if(label) label.textContent='Você está no modo visitante — seus dados ficam neste aparelho.'; }
+  // O botão tem ícone Material (HTML) — por isso innerHTML, não textContent:
+  // textContent escapa o <span> e mostra o código na tela, como estava quebrado.
+  const tr=k=>(typeof t==='function'?t(k):k);
+  if(currentUser){
+    if(btn){ btn.innerHTML='<span class="material-symbols-rounded">logout</span> '; btn.appendChild(document.createTextNode(tr('logoutBtn')+' ('+currentUser.email+')')); }
+    if(label) label.textContent=tr('loggedAs')+' '+currentUser.email;
+  }
+  else { if(btn) btn.innerHTML='<span class="material-symbols-rounded">lock</span> '+tr('authLogin'); if(label) label.textContent=tr('guestLabel'); }
   if(typeof renderCentral==='function') renderCentral();
 }
 async function doSignup(){
@@ -41,6 +57,7 @@ async function doSignup(){
   saveUsers(users); currentUser={email, at:new Date().toISOString()};
   localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
   document.getElementById('authStatus').textContent='Conta criada e login feito.';
+  document.getElementById('authModal').hidden=true; // fecha o modal — antes ele ficava aberto por cima do topo
   updateAuthUI();
 }
 async function doLogin(){
@@ -52,6 +69,7 @@ async function doLogin(){
   currentUser={email, at:new Date().toISOString()};
   localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
   document.getElementById('authStatus').textContent='Login feito. Bem-vindo(a) de volta.';
+  document.getElementById('authModal').hidden=true; // fecha o modal — antes ele ficava aberto por cima do topo
   updateAuthUI();
 }
 function doLogout(){ currentUser=null; localStorage.removeItem('empregamatch_session'); captchaOk=false; updateAuthUI(); }

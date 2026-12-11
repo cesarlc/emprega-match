@@ -11,40 +11,41 @@
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="lib/pdf.min.js"></script>
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><img class="logo-img" src="icons/icon.svg" alt="EmpregaMatch"><div><strong>EmpregaMatch</strong><small>currículo sob medida • PWA</small></div></div>
+  <div class="brand"><img class="logo-img" src="icons/icon.svg" alt="EmpregaMatch"><div><strong>EmpregaMatch</strong><small data-i18n="tagline">currículo sob medida • PWA</small></div></div>
   <div class="top-actions">
-    <button id="authBtn" class="btn ghost"><span class="material-symbols-rounded">lock</span> Entrar / Criar conta</button>
-    <button id="installBtn" class="btn ghost" hidden><span class="material-symbols-rounded">install_mobile</span> Instalar app</button>
-    <button id="exportDataBtn" class="btn ghost"><span class="material-symbols-rounded">download</span> Backup</button>
-    <label class="btn ghost file-label"><span class="material-symbols-rounded">upload</span> Restaurar <input type="file" id="importDataInput" accept=".json" hidden></label>
+    <select id="langSelect" class="lang-select" aria-label="Idioma / Language"></select>
+    <button id="authBtn" class="btn ghost"><span class="material-symbols-rounded">lock</span> <span data-i18n="authLogin">Entrar / Criar conta</span></button>
+    <button id="installBtn" class="btn ghost" hidden><span class="material-symbols-rounded">install_mobile</span> <span data-i18n="installApp">Instalar app</span></button>
+    <button id="exportDataBtn" class="btn ghost"><span class="material-symbols-rounded">download</span> <span data-i18n="backupBtn">Backup</span></button>
+    <label class="btn ghost file-label"><span class="material-symbols-rounded">upload</span> <span data-i18n="restoreBtn">Restaurar</span> <input type="file" id="importDataInput" accept=".json" hidden></label>
   </div>
 </header>
 
 <main>
   <section class="hero">
-    <h1>Você digita a vaga desejada.<br>O EmpregaMatch busca, compara e <span>reescreve seu currículo para aquela vaga</span>.</h1>
-    <p>Para desenvolvedor e qualquer outra área. Funciona 100% no seu navegador — seus dados não saem do seu aparelho, exceto na busca nas APIs públicas de vagas.</p>
+    <h1 data-i18n="heroTitle" data-i18n-html>Você digita a vaga desejada.<br>O EmpregaMatch busca, compara e <span>reescreve seu currículo para aquela vaga</span>.</h1>
+    <p data-i18n="heroSub">Para desenvolvedor e qualquer outra área. Funciona 100% no seu navegador — seus dados não saem do seu aparelho, exceto na busca nas APIs públicas de vagas.</p>
     <div class="steps">
-      <div class="step"><b>1</b><span>Envie seu currículo em PDF, cole o texto do LinkedIn ou preencha o perfil</span></div>
-      <div class="step"><b>2</b><span>Conecte suas contas — LinkedIn, Gupy, Glassdoor e outras</span></div>
-      <div class="step"><b>3</b><span>Busque a vaga desejada — APIs gratuitas + importação manual</span></div>
-      <div class="step"><b>4</b><span>Gere o currículo sob medida, veja a nota ATS e candidate-se — sozinho ou em lote, 1 currículo por vaga</span></div>
+      <div class="step"><b>1</b><span data-i18n="step1">Envie seu currículo em PDF, cole o texto do LinkedIn ou preencha o perfil</span></div>
+      <div class="step"><b>2</b><span data-i18n="step2">Conecte suas contas — LinkedIn, Gupy, Glassdoor e outras</span></div>
+      <div class="step"><b>3</b><span data-i18n="step3">Busque a vaga desejada — APIs gratuitas + importação manual</span></div>
+      <div class="step"><b>4</b><span data-i18n="step4">Gere o currículo sob medida, veja a nota ATS e candidate-se — sozinho ou em lote, 1 currículo por vaga</span></div>
     </div>
-    <div class="notice"><span class="material-symbols-rounded">warning</span> <strong>Transparência — leia antes de conectar:</strong> LinkedIn, Glassdoor, Indeed e Gupy <b>não têm API pública para buscar todas as vagas e candidatar automaticamente</b> — o acesso a vagas é restrito a parcerias oficiais. O EmpregaMatch v2 faz o que é possível de verdade: <b>OAuth oficial onde existe</b> (LinkedIn Sign-In), <b>login assistido</b> nos outros (você entra no site oficial, o app guarda só que está conectado e prepara tudo), e <b>candidatura assistida</b> — abre a vaga original com currículo sob medida e carta já copiados, você confirma no site. <b>Nunca digite sua senha dentro do EmpregaMatch.</b> Senha só no site oficial. Candidatura 100% automática, sem você clicar, violaria os termos desses sites e poderia bloquear sua conta — por isso o app não faz isso escondido.</div>
+    <div class="notice" data-i18n="notice" data-i18n-html><span class="material-symbols-rounded">warning</span> <strong>Transparência — leia antes de conectar:</strong> LinkedIn, Glassdoor, Indeed e Gupy <b>não têm API pública para buscar todas as vagas e candidatar automaticamente</b> — o acesso a vagas é restrito a parcerias oficiais. O EmpregaMatch v2 faz o que é possível de verdade: <b>OAuth oficial onde existe</b> (LinkedIn Sign-In), <b>login assistido</b> nos outros (você entra no site oficial, o app guarda só que está conectado e prepara tudo), e <b>candidatura assistida</b> — abre a vaga original com currículo sob medida e carta já copiados, você confirma no site. <b>Nunca digite sua senha dentro do EmpregaMatch.</b> Senha só no site oficial. Candidatura 100% automática, sem você clicar, violaria os termos desses sites e poderia bloquear sua conta — por isso o app não faz isso escondido.</div>
   </section>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="central"><span class="material-symbols-rounded">home</span> Central</button>
-    <button class="tab" data-tab="perfil">Perfil / currículo</button>
-    <button class="tab" data-tab="contas">2 • Contas conectadas</button>
-    <button class="tab" data-tab="vagas">3 • Buscar vagas</button>
-    <button class="tab" data-tab="acompanhamento">Acompanhamento</button>
-    <button class="tab" data-tab="sobmedida">Currículos sob medida <span id="tailoredCount" class="badge">0</span></button>
+    <button class="tab active" data-tab="central"><span class="material-symbols-rounded">home</span> <span data-i18n="tabCentral">Central</span></button>
+    <button class="tab" data-tab="perfil"><span data-i18n="tabPerfil">Perfil / currículo</span></button>
+    <button class="tab" data-tab="contas">2 • <span data-i18n="tabContas">Contas conectadas</span></button>
+    <button class="tab" data-tab="vagas">3 • <span data-i18n="tabVagas">Buscar vagas</span></button>
+    <button class="tab" data-tab="acompanhamento"><span data-i18n="tabAcomp">Acompanhamento</span></button>
+    <button class="tab" data-tab="sobmedida"><span data-i18n="tabSobmedida">Currículos sob medida</span> <span id="tailoredCount" class="badge">0</span></button>
   </nav>
 
   <!-- ABA CONTAS -->
@@ -69,7 +70,7 @@
 
   <!-- ABA 1 -->
   <section id="tab-central" class="panel active">
-    <h2>Central — tudo em um só lugar</h2>
+    <h2 data-i18n="centralTitle">Central — tudo em um só lugar</h2>
     <p class="muted" id="authUserLabel">Você está no modo visitante — seus dados ficam neste aparelho.</p>
     <div id="centralStats" class="steps"></div>
     <div id="centralNext" class="card"></div>
@@ -78,52 +79,52 @@
 
   <!-- ABA PERFIL -->
   <section id="tab-perfil" class="panel">
-    <h2>Seu perfil e experiência</h2>
-    <p class="muted">Preencha uma vez. O sistema usa isso para adaptar cada currículo. Você pode importar de PDF ou do LinkedIn.</p>
+    <h2 data-i18n="perfilTitle">Seu perfil e experiência</h2>
+    <p class="muted" data-i18n="perfilSub">Preencha uma vez. O sistema usa isso para adaptar cada currículo. Você pode importar de PDF ou do LinkedIn.</p>
 
     <div class="card batch-panel">
-      <h3><span class="material-symbols-rounded">auto_awesome</span> Preenchimento automático — sem digitar</h3>
-      <p class="muted"><b>Do LinkedIn:</b> no LinkedIn, abra seu perfil → <b>Mais → Salvar como PDF</b> e envie esse PDF aqui embaixo. <b>Do currículo:</b> envie o PDF do seu currículo. O sistema lê o texto e preenche sozinho nome, título, e-mail, telefone, localização, resumo, experiências, habilidades, formação e links — e já salva. Você só revisa o que faltar.</p>
-      <p class="muted">O LinkedIn não permite ler o perfil público direto pelo navegador (a página exige login e bloqueia a leitura), por isso o caminho automático é o PDF exportado ou o texto colado — nenhum dado é inventado, só o que está no seu documento.</p>
+      <h3><span class="material-symbols-rounded">auto_awesome</span> <span data-i18n="autofillTitle">Preenchimento automático — sem digitar</span></h3>
+      <p class="muted" data-i18n="autofillText"><b>Do LinkedIn:</b> no LinkedIn, abra seu perfil → <b>Mais → Salvar como PDF</b> e envie esse PDF aqui embaixo. <b>Do currículo:</b> envie o PDF do seu currículo. O sistema lê o texto e preenche sozinho nome, título, e-mail, telefone, localização, resumo, experiências, habilidades, formação e links — e já salva. Você só revisa o que faltar.</p>
+      <p class="muted" data-i18n="autofillNote">O LinkedIn não permite ler o perfil público direto pelo navegador (a página exige login e bloqueia a leitura), por isso o caminho automático é o PDF exportado ou o texto colado — nenhum dado é inventado, só o que está no seu documento.</p>
       <div class="row">
-        <button id="openLinkedInExportBtn" class="btn"><span class="material-symbols-rounded">open_in_new</span> Abrir meu LinkedIn para exportar o PDF</button>
-        <button id="autoFillTextBtn" class="btn primary"><span class="material-symbols-rounded">auto_awesome</span> Preencher automaticamente com o texto colado</button>
+        <button id="openLinkedInExportBtn" class="btn"><span class="material-symbols-rounded">open_in_new</span> <span data-i18n="openLinkedInBtn">Abrir meu LinkedIn para exportar o PDF</span></button>
+        <button id="autoFillTextBtn" class="btn primary"><span class="material-symbols-rounded">auto_awesome</span> <span data-i18n="autofillBtn">Preencher automaticamente com o texto colado</span></button>
       </div>
       <p id="autofillStatus" class="muted"></p>
     </div>
 
     <div class="grid2">
       <div class="card">
-        <h3><span class="material-symbols-rounded">description</span> Importar currículo</h3>
+        <h3><span class="material-symbols-rounded">description</span> <span data-i18n="importTitle">Importar currículo</span></h3>
         <label class="drop" id="pdfDrop">
           <input type="file" id="pdfInput" accept=".pdf" hidden>
-          <span class="drop-title">Arraste um PDF aqui ou clique para escolher</span>
-          <span class="muted">O texto é extraído no seu navegador (pdf.js). Nada é enviado a servidor.</span>
+          <span class="drop-title" data-i18n="importDropTitle">Arraste um PDF aqui ou clique para escolher</span>
+          <span class="muted" data-i18n="importDropSub">O texto é extraído no seu navegador (pdf.js). Nada é enviado a servidor.</span>
         </label>
         <div id="pdfStatus" class="muted"></div>
         <hr>
-        <h3><span class="material-symbols-rounded">work</span> LinkedIn</h3>
-        <p class="muted">O LinkedIn não permite importar por link direto. Faça assim: <b>LinkedIn → seu perfil → Mais → Salvar como PDF</b> e envie o PDF acima. Ou cole a URL e o texto exportado abaixo — o sistema guarda os dois.</p>
+        <h3><span class="material-symbols-rounded">work</span> <span data-i18n="linkedinTitle">LinkedIn</span></h3>
+        <p class="muted" data-i18n="linkedinText">O LinkedIn não permite importar por link direto. Faça assim: <b>LinkedIn → seu perfil → Mais → Salvar como PDF</b> e envie o PDF acima. Ou cole a URL e o texto exportado abaixo — o sistema guarda os dois.</p>
         <label>URL do LinkedIn <input id="linkedinUrl" type="url" placeholder="https://www.linkedin.com/in/seu-nome"></label>
         <label>Cole o texto do perfil / currículo <textarea id="resumeText" rows="10" placeholder="Cole aqui seu resumo, experiências, habilidades, formação..."></textarea></label>
       </div>
 
       <div class="card">
-        <h3><span class="material-symbols-rounded">edit</span> Ou preencha o formulário</h3>
-        <label>Nome completo <input id="fName" placeholder="Cesar — Desenvolvedor de Software"></label>
-        <label>Título profissional <input id="fTitle" placeholder="Desenvolvedor Full-Stack | React • Node • Python"></label>
-        <label>E-mail <input id="fEmail" type="email" placeholder="voce@email.com"></label>
-        <label>Telefone / WhatsApp <input id="fPhone" placeholder="(11) 99999-9999"></label>
-        <label>Localização <input id="fLocation" placeholder="São Paulo, SP — remoto / híbrido"></label>
-        <label>Resumo profissional <textarea id="fSummary" rows="4" placeholder="Desenvolvedor com X anos..."></textarea></label>
-        <label>Experiências — uma por linha: Cargo | Empresa | Período | conquistas <textarea id="fExperience" rows="6" placeholder="Desenvolvedor Full-Stack | Startup X | 2022–2026 | Reduzi tempo de deploy em 40% com CI/CD"></textarea></label>
-        <label>Habilidades — separadas por vírgula <input id="fSkills" placeholder="JavaScript, TypeScript, React, Node.js, Python, AWS, Docker, SQL, Git"></label>
-        <label>Formação <input id="fEducation" placeholder="Ciência da Computação — Universidade X, 2020"></label>
-        <label>Links (GitHub, portfólio) <input id="fLinks" placeholder="github.com/seu-usuario — seuportfolio.dev"></label>
+        <h3><span class="material-symbols-rounded">edit</span> <span data-i18n="formTitle">Ou preencha o formulário</span></h3>
+        <label><span data-i18n="fName">Nome completo</span> <input id="fName" placeholder="Cesar — Desenvolvedor de Software"></label>
+        <label><span data-i18n="fTitle">Título profissional</span> <input id="fTitle" placeholder="Desenvolvedor Full-Stack | React • Node • Python"></label>
+        <label><span data-i18n="fEmail">E-mail</span> <input id="fEmail" type="email" placeholder="voce@email.com"></label>
+        <label><span data-i18n="fPhone">Telefone / WhatsApp</span> <input id="fPhone" placeholder="(11) 99999-9999"></label>
+        <label><span data-i18n="fLocation">Localização</span> <input id="fLocation" placeholder="São Paulo, SP — remoto / híbrido"></label>
+        <label><span data-i18n="fSummary">Resumo profissional</span> <textarea id="fSummary" rows="4" placeholder="Desenvolvedor com X anos..."></textarea></label>
+        <label><span data-i18n="fExperience">Experiências — uma por linha: Cargo | Empresa | Período | conquistas</span> <textarea id="fExperience" rows="6" placeholder="Desenvolvedor Full-Stack | Startup X | 2022–2026 | Reduzi tempo de deploy em 40% com CI/CD"></textarea></label>
+        <label><span data-i18n="fSkills">Habilidades — separadas por vírgula</span> <input id="fSkills" placeholder="JavaScript, TypeScript, React, Node.js, Python, AWS, Docker, SQL, Git"></label>
+        <label><span data-i18n="fEducation">Formação</span> <input id="fEducation" placeholder="Ciência da Computação — Universidade X, 2020"></label>
+        <label><span data-i18n="fLinks">Links (GitHub, portfólio)</span> <input id="fLinks" placeholder="github.com/seu-usuario — seuportfolio.dev"></label>
         <div class="row">
-          <button id="saveProfileBtn" class="btn primary"><span class="material-symbols-rounded">save</span> Salvar perfil</button>
-          <button id="loadSampleBtn" class="btn">Usar exemplo de dev</button>
-          <button id="clearProfileBtn" class="btn danger-ghost">Limpar</button>
+          <button id="saveProfileBtn" class="btn primary"><span class="material-symbols-rounded">save</span> <span data-i18n="saveProfile">Salvar perfil</span></button>
+          <button id="loadSampleBtn" class="btn"><span data-i18n="sampleProfile">Usar exemplo de dev</span></button>
+          <button id="clearProfileBtn" class="btn danger-ghost"><span data-i18n="clearProfile">Limpar</span></button>
         </div>
         <p id="profileStatus" class="muted"></p>
       </div>
@@ -132,109 +133,118 @@
 
   <!-- ABA 2 -->
   <section id="tab-vagas" class="panel">
-    <h2>Buscar a vaga desejada</h2>
+    <h2 data-i18n="searchTitle">Buscar a vaga desejada</h2>
     <div class="card search-card">
       <div class="search-grid">
-        <label>Cargo / vaga desejada <input id="qTitle" placeholder="ex: Desenvolvedor Full-Stack, Front-End React, Back-End Node"></label>
-        <label>Localização <input id="qLocation" placeholder="São Paulo, Brasil, Remoto..."></label>
-        <label>Tipo
-          <select id="qRemote"><option value="">Qualquer</option><option value="remote">Só remoto</option><option value="onsite">Presencial / híbrido</option></select>
+        <label><span data-i18n="qTitle">Cargo / vaga desejada</span> <input id="qTitle" placeholder="ex: Desenvolvedor Full-Stack, Front-End React, Back-End Node"></label>
+        <label><span data-i18n="qLocation">Localização</span> <input id="qLocation" placeholder="São Paulo, Brasil, Remoto..."></label>
+        <label><span data-i18n="qWorkType">Tipo de trabalho</span>
+          <select id="qWorkType"><option value="" data-i18n="workAny">Qualquer</option><option value="remote" data-i18n="workRemote">Só remoto</option><option value="hybrid" data-i18n="workHybrid">Híbrido</option><option value="onsite" data-i18n="workOnsite">Presencial / híbrido</option></select>
         </label>
-        <label>Fonte
-          <select id="qSource"><option value="all">APIs gratuitas + exemplos BR</option><option value="arbeitnow">Arbeitnow</option><option value="remotive">Remotive</option><option value="sample">Só exemplos (offline)</option></select>
+        <label><span data-i18n="qJobType">Tipo de vaga</span>
+          <select id="qJobType"><option value="" data-i18n="jobAny">Qualquer tipo</option><option value="full_time" data-i18n="jobFull">Tempo integral</option><option value="part_time" data-i18n="jobPart">Meio período</option><option value="contract" data-i18n="jobContract">Contrato</option><option value="internship" data-i18n="jobInternship">Estágio</option><option value="freelance" data-i18n="jobFreelance">Freelancer</option></select>
+        </label>
+        <label><span data-i18n="qSource">Fonte</span>
+          <select id="qSource"><option value="all" data-i18n="srcAll">APIs gratuitas + exemplos BR</option><option value="arbeitnow">Arbeitnow</option><option value="remotive">Remotive</option><option value="sample" data-i18n="srcSample">Só exemplos (offline)</option></select>
         </label>
       </div>
       <div class="row">
-        <button id="searchBtn" class="btn primary big"><span class="material-symbols-rounded">search</span> Buscar vagas</button>
-        <button id="openSitesBtn" class="btn">Abrir LinkedIn / Indeed / Gupy</button>
+        <label class="check"><input type="checkbox" id="qInternational"> <span data-i18n="qInternational">Buscar vagas internacionais (todos os países do mundo)</span></label>
+        <label><span data-i18n="qCountry">País</span> <select id="qCountry" disabled><option value="all" data-i18n="allCountries">Todos os países</option></select></label>
       </div>
-      <p class="muted">Fontes ao vivo: <b>Arbeitnow</b> (vagas internacionais, sem chave) e <b>Remotive</b> (vagas remotas, sem chave). Para LinkedIn, Indeed, Gupy, Catho e InfoJobs, use os botões “Abrir no site” em cada vaga de exemplo ou cole a vaga manualmente abaixo — é o caminho oficial e que não quebra.</p>
+      <div class="row">
+        <button id="searchBtn" class="btn primary big"><span class="material-symbols-rounded">search</span> <span data-i18n="searchBtn">Buscar vagas</span></button>
+        <button id="openSitesBtn" class="btn"><span data-i18n="openSitesBtn">Abrir LinkedIn / Indeed / Gupy</span></button>
+      </div>
+      <p class="muted" data-i18n="searchNote">Fontes ao vivo: <b>Arbeitnow</b> (vagas internacionais, sem chave) e <b>Remotive</b> (vagas remotas, sem chave). Para LinkedIn, Indeed, Gupy, Catho e InfoJobs, use os botões “Abrir no site” em cada vaga de exemplo ou cole a vaga manualmente abaixo — é o caminho oficial e que não quebra.</p>
       <div id="searchStatus" class="muted"></div>
     </div>
 
     <div class="card">
-      <h3><span class="material-symbols-rounded">add</span> Colar uma vaga manualmente (de qualquer site)</h3>
-      <p class="muted">Copiou uma vaga do LinkedIn, Gupy ou Indeed? Cole o título, a empresa e a descrição completa aqui. Ela entra na lista e já pode gerar currículo sob medida.</p>
+      <h3><span class="material-symbols-rounded">add</span> <span data-i18n="manualTitle">Colar uma vaga manualmente (de qualquer site)</span></h3>
+      <p class="muted" data-i18n="manualText">Copiou uma vaga do LinkedIn, Gupy ou Indeed? Cole o título, a empresa e a descrição completa aqui. Ela entra na lista e já pode gerar currículo sob medida.</p>
       <div class="grid2">
-        <label>Título da vaga <input id="mTitle" placeholder="Desenvolvedor React Pleno"></label>
-        <label>Empresa <input id="mCompany" placeholder="Empresa X"></label>
+        <label><span data-i18n="mTitle">Título da vaga</span> <input id="mTitle" placeholder="Desenvolvedor React Pleno"></label>
+        <label><span data-i18n="mCompany">Empresa</span> <input id="mCompany" placeholder="Empresa X"></label>
       </div>
-      <label>Link original <input id="mUrl" placeholder="https://www.linkedin.com/jobs/view/..."></label>
-      <label>Descrição completa da vaga <textarea id="mDesc" rows="6" placeholder="Cole requisitos, responsabilidades, benefícios..."></textarea></label>
-      <button id="addManualBtn" class="btn primary">Adicionar vaga à lista</button>
+      <label><span data-i18n="mUrl">Link original</span> <input id="mUrl" placeholder="https://www.linkedin.com/jobs/view/..."></label>
+      <label><span data-i18n="mDesc">Descrição completa da vaga</span> <textarea id="mDesc" rows="6" placeholder="Cole requisitos, responsabilidades, benefícios..."></textarea></label>
+      <label><span data-i18n="mCountry">País da vaga</span> <input id="mCountry" placeholder="Brasil"></label>
+      <button id="addManualBtn" class="btn primary"><span data-i18n="addManualBtn">Adicionar vaga à lista</span></button>
     </div>
 
     <div class="card batch-panel">
-      <h3><span class="material-symbols-rounded">inventory_2</span> Modo lote assistido — 1 currículo por vaga</h3>
-      <p class="muted">Marque <b>“Selecionar para o lote”</b> nas vagas abaixo e gere <b>um currículo sob medida para cada vaga</b> — cada uma com sua própria nota ATS, resumo e carta. <b>Não é um currículo genérico para todas:</b> o sistema cruza as palavras-chave de cada vaga, uma por uma, com o seu perfil.</p>
-      <p class="muted">A candidatura continua assistida: o lote gera cada currículo, copia o texto daquela vaga e abre a vaga original, uma por vez. O envio final é confirmado por você no site oficial.</p>
+      <h3><span class="material-symbols-rounded">inventory_2</span> <span data-i18n="batchTitle">Modo lote assistido — 1 currículo por vaga</span></h3>
+      <p class="muted" data-i18n="batchText">Marque <b>“Selecionar para o lote”</b> nas vagas abaixo e gere <b>um currículo sob medida para cada vaga</b> — cada uma com sua própria nota ATS, resumo e carta. <b>Não é um currículo genérico para todas:</b> o sistema cruza as palavras-chave de cada vaga, uma por uma, com o seu perfil.</p>
+      <p class="muted" data-i18n="batchText2">A candidatura continua assistida: o lote gera cada currículo, copia o texto daquela vaga e abre a vaga original, uma por vez. O envio final é confirmado por você no site oficial.</p>
       <div class="row">
-        <button id="selectAllBatchBtn" class="btn">Selecionar todas</button>
-        <button id="clearBatchBtn" class="btn">Limpar seleção</button>
-        <button id="generateBatchBtn" class="btn primary" disabled><span class="material-symbols-rounded">auto_awesome</span> Gerar currículos do lote (<span id="batchCount">0</span> selecionada(s))</button>
-        <button id="applyBatchBtn" class="btn primary" disabled><span class="material-symbols-rounded">rocket_launch</span> Candidatar-se em lote (assistido)</button>
+        <button id="selectAllBatchBtn" class="btn"><span data-i18n="selectAll">Selecionar todas</span></button>
+        <button id="clearBatchBtn" class="btn"><span data-i18n="clearSelection">Limpar seleção</span></button>
+        <button id="generateBatchBtn" class="btn primary" disabled><span class="material-symbols-rounded">auto_awesome</span> <span data-i18n="generateBatch">Gerar currículos do lote</span> (<span id="batchCount">0</span>)</button>
+        <button id="applyBatchBtn" class="btn primary" disabled><span class="material-symbols-rounded">rocket_launch</span> <span data-i18n="applyBatch">Candidatar-se em lote (assistido)</span></button>
       </div>
       <div id="batchStatus" class="muted"></div>
       <div id="batchList"></div>
     </div>
 
-    <h3 id="resultsTitle">Resultados</h3>
+    <h3 id="resultsTitle" data-i18n="resultsTitle">Resultados</h3>
     <div id="jobsList" class="jobs"></div>
   </section>
 
   <!-- ABA ACOMPANHAMENTO -->
   <section id="tab-acompanhamento" class="panel">
-    <h2>Acompanhamento das vagas</h2>
-    <p class="muted">Funil: Novo → Currículo gerado → Candidatado → Entrevista → Oferta / Rejeitado. Mude o status, anote o próximo passo e não perca nenhuma vaga.</p>
-    <label>Filtrar por status <select id="trackFilter"><option value="">Todas</option><option>Novo</option><option>Currículo gerado</option><option>Candidatado</option><option>Entrevista</option><option>Oferta</option><option>Rejeitado</option></select></label>
+    <h2 data-i18n="trackTitle">Acompanhamento das vagas</h2>
+    <p class="muted" data-i18n="trackSub">Funil: Novo → Currículo gerado → Candidatado → Entrevista → Oferta / Rejeitado. Mude o status, anote o próximo passo e não perca nenhuma vaga.</p>
+    <label><span data-i18n="filterStatus">Filtrar por status</span> <select id="trackFilter"><option value="">Todas</option><option>Novo</option><option>Currículo gerado</option><option>Candidatado</option><option>Entrevista</option><option>Oferta</option><option>Rejeitado</option></select></label>
     <div id="trackingList" class="jobs"></div>
   </section>
 
   <!-- ABA 3 -->
   <section id="tab-sobmedida" class="panel">
-    <h2>Currículos sob medida</h2>
-    <p class="muted">Clique em <b>“Gerar currículo sob medida”</b> em qualquer vaga. O sistema cruza as palavras-chave da vaga com o seu perfil, reordena suas experiências, reescreve o resumo e calcula sua nota ATS — a chance de passar no filtro automático.</p>
+    <h2 data-i18n="tailoredTitle">Currículos sob medida</h2>
+    <p class="muted" data-i18n="tailoredSub">Clique em <b>“Gerar currículo sob medida”</b> em qualquer vaga. O sistema cruza as palavras-chave da vaga com o seu perfil, reordena suas experiências, reescreve o resumo e calcula sua nota ATS — a chance de passar no filtro automático.</p>
     <div id="tailoredList" class="jobs"></div>
     <div id="resumePreview" class="card" hidden>
       <div class="row between"><h3 id="previewTitle">Currículo sob medida</h3><button id="closePreview" class="btn ghost">Fechar</button></div>
       <div id="previewMeta" class="muted"></div>
       <div id="previewBody" class="resume"></div>
       <div class="row">
-        <button id="printResumeBtn" class="btn primary"><span class="material-symbols-rounded">print</span> Exportar / salvar em PDF</button>
-        <button id="copyCoverBtn" class="btn"><span class="material-symbols-rounded">content_copy</span> Copiar carta de apresentação</button>
-        <button id="downloadMdBtn" class="btn"><span class="material-symbols-rounded">download</span> Baixar em Markdown</button>
+        <button id="printResumeBtn" class="btn primary"><span class="material-symbols-rounded">print</span> <span data-i18n="printResume">Exportar / salvar em PDF</span></button>
+        <button id="copyCoverBtn" class="btn"><span class="material-symbols-rounded">content_copy</span> <span data-i18n="copyCover">Copiar carta de apresentação</span></button>
+        <button id="downloadMdBtn" class="btn"><span class="material-symbols-rounded">download</span> <span data-i18n="downloadMd">Baixar em Markdown</span></button>
       </div>
       <p class="muted">Para salvar em PDF: clique em Exportar e escolha “Salvar como PDF” na janela de impressão. Revise antes de enviar — o sistema sugere, você decide.</p>
-      <h4>Carta de apresentação gerada</h4>
+      <h4 data-i18n="coverLetterHeading">Carta de apresentação gerada</h4>
       <textarea id="coverLetter" rows="8" readonly></textarea>
     </div>
   </section>
 
-  <footer class="muted center"><a href="privacidade.html">Política de Privacidade</a> • <a href="termos.html">Termos de Uso</a> • <a href="privacidade.html#cookies">Cookies e dados retidos</a> • <a href="privacidade.html#retencao">O que guardamos e por quanto tempo</a><br>EmpregaMatch • PWA offline-first • Seus dados ficam no seu navegador (localStorage). Para instalar: no Chrome/Edge, menu ⋮ → “Instalar EmpregaMatch”. Para rodar local: <code>python3 -m http.server 8000</code> na pasta e abra <code>http://localhost:8000</code>.</footer>
+  <footer class="muted center"><a href="privacidade.html" data-i18n="footerPrivacy">Política de Privacidade</a> • <a href="termos.html" data-i18n="footerTerms">Termos de Uso</a> • <a href="privacidade.html#cookies" data-i18n="footerCookies">Cookies e dados retidos</a> • <a href="privacidade.html#retencao">O que guardamos e por quanto tempo</a><br>EmpregaMatch • PWA offline-first • Seus dados ficam no seu navegador (localStorage). Para instalar: no Chrome/Edge, menu ⋮ → “Instalar EmpregaMatch”. Para rodar local: <code>python3 -m http.server 8000</code> na pasta e abra <code>http://localhost:8000</code>.</footer>
 </main>
 
 <!-- Modal login -->
 <div id="authModal" class="modal" hidden><div class="modal-card">
-  <div class="row between"><h3><span class="material-symbols-rounded">lock</span> Entrar / Criar conta</h3><button id="closeAuth" class="btn ghost">✕</button></div>
-  <p class="muted">Login local (neste aparelho). Senha com hash SHA-256, guardada só no seu navegador. Para produção, use o backend em <code>server/</code>.</p>
-  <label>E-mail <input id="authEmail" type="email" placeholder="voce@email.com"></label>
-  <label>Senha <input id="authPass" type="password" placeholder="mínimo 6 caracteres"></label>
+  <div class="row between"><h3><span class="material-symbols-rounded">lock</span> <span data-i18n="authTitle">Entrar / Criar conta</span></h3><button id="closeAuth" class="btn ghost">✕</button></div>
+  <p class="muted" data-i18n="authText">Login local (neste aparelho). Senha com hash SHA-256, guardada só no seu navegador. Para produção, use o backend em <code>server/</code>.</p>
+  <label><span data-i18n="fEmail">E-mail</span> <input id="authEmail" type="email" placeholder="voce@email.com"></label>
+  <label><span data-i18n="authPass">Senha</span> <input id="authPass" type="password" placeholder="mínimo 6 caracteres"></label>
   <div id="recaptchaBox" class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>
   <p id="captchaStatus" class="muted">reCAPTCHA v2 — chave de TESTE do Google. Troque pela sua chave em <code>auth.js</code> (RECAPTCHA_SITE_KEY) e valide no backend.</p>
-  <div class="row"><button id="loginBtn" class="btn primary">Entrar</button><button id="signupBtn" class="btn">Criar conta</button><button id="logoutBtn" class="btn danger-ghost">Sair</button></div>
+  <div class="row"><button id="loginBtn" class="btn primary"><span data-i18n="loginBtn">Entrar</span></button><button id="signupBtn" class="btn"><span data-i18n="signupBtn">Criar conta</span></button><button id="logoutBtn" class="btn danger-ghost"><span data-i18n="logoutBtn">Sair</span></button></div>
   <p id="authStatus" class="muted"></p>
 </div></div>
 
 <!-- Banner de cookies / LGPD -->
 <div id="cookieBanner" class="cookie-banner" hidden>
-  <span><span class="material-symbols-rounded">cookie</span> Usamos apenas cookies / armazenamento local essenciais para salvar seu perfil, vagas e candidaturas neste aparelho. Não vendemos dados nem usamos rastreadores de terceiros para publicidade. <a href="privacidade.html#cookies">Saiba mais</a></span>
-  <span class="row"><button class="btn primary" onclick="acceptCookies()">Aceitar</button><button class="btn" onclick="declineCookies()">Só essenciais</button></span>
+  <span><span class="material-symbols-rounded">cookie</span> <span data-i18n="cookieText">Usamos apenas cookies / armazenamento local essenciais para salvar seu perfil, vagas e candidaturas neste aparelho. Não vendemos dados nem usamos rastreadores de terceiros para publicidade.</span> <a href="privacidade.html#cookies" data-i18n="learnMore">Saiba mais</a></span>
+  <span class="row"><button class="btn primary" onclick="acceptCookies()"><span data-i18n="cookieAccept">Aceitar</span></button><button class="btn" onclick="declineCookies()"><span data-i18n="cookieEssential">Só essenciais</span></button></span>
 </div>
 <script>
 function acceptCookies(){ localStorage.setItem('empregamatch_cookies','aceitos'); document.getElementById('cookieBanner').hidden=true; }
 function declineCookies(){ localStorage.setItem('empregamatch_cookies','essenciais'); document.getElementById('cookieBanner').hidden=true; }
 if(!localStorage.getItem('empregamatch_cookies')) document.getElementById('cookieBanner').hidden=false;
 </script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="autofill.js"></script>
 <script src="accounts.js"></script>

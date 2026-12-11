@@ -23,11 +23,87 @@ let tailored = store.get('empregamatch_tailored', []);
 let currentTailored = null;
 
 const SKILLS = ["javascript","typescript","react","react native","node.js","node","python","java","c#","go","golang","php","ruby","aws","azure","gcp","google cloud","docker","kubernetes","sql","postgresql","mysql","mongodb","redis","git","github","gitlab","ci/cd","devops","terraform","linux","html","css","tailwind","next.js","vue","angular","graphql","rest","api rest","microserviços","microservices","agile","scrum","kanban","figma","jest","cypress","playwright","testing","tdd","machine learning","ia","inteligência artificial","llm","firebase","supabase","prisma","django","flask","spring","laravel","flutter","kotlin","swift","excel","power bi","inglês","english","liderança","comunicação"];
+
+// Países suportados no filtro (código ISO + nomes em EN/PT para detectar o país
+// a partir do texto da localização que as APIs devolvem, ex.: "Berlin, Germany").
+const COUNTRIES = [
+  {code:'BR', names:['Brazil','Brasil','Brasilien','Brésil','Brasile','Brazilië','Brazylia','Бразилия','ブラジル','巴西','البرازيل']},
+  {code:'US', names:['USA','United States','Estados Unidos','EUA','États-Unis','Vereinigte Staaten','Stati Uniti','Verenigde Staten','Stany Zjednoczone','США','アメリカ','美国','الولايات المتحدة']},
+  {code:'CA', names:['Canada','Canadá','Kanada','カナダ','加拿大','كندا']},
+  {code:'GB', names:['United Kingdom','UK','Reino Unido','Royaume-Uni','Vereinigtes Königreich','Regno Unito','Verenigd Koninkrijk','Wielka Brytania','Великобритания','イギリス','英国','المملكة المتحدة']},
+  {code:'DE', names:['Germany','Alemanha','Deutschland','Allemagne','Germania','Duitsland','Niemcy','Германия','ドイツ','德国','ألمانيا']},
+  {code:'FR', names:['France','França','Francia','Frankreich','Frankrijk','Francja','Франция','フランス','法国','فرنسا']},
+  {code:'ES', names:['Spain','Espanha','España','Espagne','Spanien','Spagna','Spanje','Hiszpania','Испания','スペイン','西班牙','إسبانيا']},
+  {code:'IT', names:['Italy','Itália','Italia','Italien','Italië','Włochy','Италия','イタリア','意大利','إيطاليا']},
+  {code:'NL', names:['Netherlands','Países Baixos','Holanda','Pays-Bas','Niederlande','Paesi Bassi','Nederland','Holandia','Нидерланды','オランダ','荷兰','هولندا']},
+  {code:'PT', names:['Portugal','ポルトガル','葡萄牙','البرتغال']},
+  {code:'IE', names:['Ireland','Irlanda','Irlande','Irland','Irlandia','Ирландия','アイルランド','爱尔兰','أيرلندا']},
+  {code:'CH', names:['Switzerland','Suíça','Suiza','Suisse','Schweiz','Svizzera','Zwitserland','Szwajcaria','Швейцария','スイス','瑞士','سويسرا']},
+  {code:'AT', names:['Austria','Áustria','Autriche','Österreich','Austria','Oostenrijk','Austria','Австрия','オーストリア','奥地利','النمسا']},
+  {code:'BE', names:['Belgium','Bélgica','Bélgica','Belgique','Belgien','Belgio','België','Belgia','Бельгия','ベルギー','比利时','بلجيكا']},
+  {code:'SE', names:['Sweden','Suécia','Suecia','Suède','Schweden','Svezia','Zweden','Szwecja','Швеция','スウェーデン','瑞典','السويد']},
+  {code:'NO', names:['Norway','Noruega','Norvège','Norwegen','Norvegia','Noorwegen','Norwegia','Норвегия','ノルウェー','挪威','النرويج']},
+  {code:'DK', names:['Denmark','Dinamarca','Danemark','Dänemark','Danimarca','Denemarken','Dania','Дания','デンマーク','丹麦','الدنمارك']},
+  {code:'FI', names:['Finland','Finlândia','Finlandia','Finlande','Finnland','Finlandia','Finland','Finlandia','Финляндия','フィンランド','芬兰','فنلندا']},
+  {code:'PL', names:['Poland','Polônia','Polonia','Pologne','Polen','Polonia','Polen','Polska','Польша','ポーランド','波兰','بولندا']},
+  {code:'CZ', names:['Czech Republic','Czechia','República Tcheca','Tchéquie','Tschechien','Cechia','Tsjechië','Czechy','Чехия','チェコ','捷克','التشيك']},
+  {code:'UA', names:['Ukraine','Ucrânia','Ucrania','Ukraine','Ukraine','Ucraina','Oekraïne','Ukraina','Украина','ウクライナ','乌克兰','أوكرانيا']},
+  {code:'MX', names:['Mexico','México','Mexique','Mexiko','Messico','Mexico','Meksyk','Мексика','メキシコ','墨西哥','المكسيك']},
+  {code:'AR', names:['Argentina','Argentine','Argentinien','Argentinië','Argentyna','Аргентина','アルゼンチン','阿根廷','الأرجنتين']},
+  {code:'CO', names:['Colombia','Colômbia','Colombie','Kolumbien','Colombia','Columbia','Kolumbia','Колумбия','コロンビア','哥伦比亚','كولومبيا']},
+  {code:'CL', names:['Chile','Chili','Chile','Chili','Cile','Chili','Chile','Чили','チリ','智利','تشيلي']},
+  {code:'PE', names:['Peru','Peru','Pérou','Peru','Peru','Peru','Peru','Перу','ペルー','秘鲁','بيرو']},
+  {code:'IN', names:['India','Índia','Inde','Indien','India','Indie','Индия','インド','印度','الهند']},
+  {code:'JP', names:['Japan','Japão','Japón','Japon','Japan','Giappone','Japan','Japonia','Япония','日本','日本','اليابان']},
+  {code:'CN', names:['China','Chine','China','Cina','China','Chiny','Китай','中国','中国','الصين']},
+  {code:'KR', names:['South Korea','Coreia do Sul','Corea del Sur','Corée du Sud','Südkorea','Corea del Sud','Zuid-Korea','Korea Południowa','Южная Корея','韓国','韩国','كوريا الجنوبية']},
+  {code:'AU', names:['Australia','Austrália','Australie','Australien','Australia','Australië','Australia','Австралия','オーストラリア','澳大利亚','أستراليا']},
+  {code:'NZ', names:['New Zealand','Nova Zelândia','Nueva Zelanda','Nouvelle-Zélande','Neuseeland','Nuova Zelanda','Nieuw-Zeeland','Nowa Zelandia','Новая Зеландия','ニュージーランド','新西兰','نيوزيلندا']},
+  {code:'IL', names:['Israel','Israël','Israel','Israele','Israël','Izrael','Израиль','イスラエル','以色列','إسرائيل']},
+  {code:'AE', names:['United Arab Emirates','Emirados Árabes Unidos','Emiratos Árabes Unidos','Émirats arabes unis','Vereinigte Arabische Emirate','Emirati Arabi Uniti','Verenigde Arabische Emiraten','Zjednoczone Emiraty Arabskie','ОАЭ','アラブ首長国連邦','阿联酋','الإمارات العربية المتحدة']},
+  {code:'ZA', names:['South Africa','África do Sul','Sudáfrica','Afrique du Sud','Südafrika','Sudafrica','Zuid-Afrika','Południowa Afryka','ЮАР','南アフリカ','南非','جنوب أفريقيا']},
+];
+// Detecta o país (código ISO) a partir do texto da localização da vaga.
+// "Berlin, Germany" -> DE; "São Paulo, Brasil" -> BR; "Remote" / "Worldwide" -> null (global).
+function detectCountry(location){
+  const text = (' ' + (location || '') + ' ').toLowerCase();
+  for (const c of COUNTRIES) {
+    for (const n of c.names) {
+      const name = n.toLowerCase();
+      if (name.length < 3) continue;
+      if (text.includes(name)) return c.code;
+    }
+  }
+  return null;
+}
+window.detectCountry = detectCountry;
+function jobCountry(job){ return job.country || detectCountry(job.location) || null; }
+window.jobCountry = jobCountry;
+// Vaga internacional = país conhecido e diferente do Brasil.
+function isInternationalJob(job){ const c = jobCountry(job); return !!c && c !== 'BR'; }
+window.isInternationalJob = isInternationalJob;
+// Normaliza tipo de trabalho e tipo de vaga vindos das APIs.
+function normalizeWorkType(job){
+  const hay = ((job.location || '') + ' ' + (job.description || '') + ' ' + (job.job_types || '')).toLowerCase();
+  if (/hybrid|híbrido|h[ií]brido/.test(hay)) return 'hybrid';
+  if (job.remote === true || /remote|remoto/.test(hay)) return 'remote';
+  return 'onsite';
+}
+function normalizeJobType(job){
+  const types = (job.job_types || job.job_type || '').toString().toLowerCase();
+  if (/intern/.test(types)) return 'internship';
+  if (/part/.test(types)) return 'part_time';
+  if (/contract|freelance|pj/.test(types)) return types.includes('freelance') ? 'freelance' : 'contract';
+  if (/full/.test(types)) return 'full_time';
+  return '';
+}
 const SAMPLE_JOBS = [
-  {id:'s1', title:'Desenvolvedor Full-Stack React + Node (Pleno)', company:'Startup de SaaS — São Paulo / Remoto', location:'São Paulo, SP — Remoto', remote:true, source:'Exemplo BR', url:'https://www.linkedin.com/jobs/search/?keywords=Desenvolvedor%20Full-Stack', posted:'Exemplo', description:'Buscamos dev Full-Stack com React, TypeScript, Node.js, PostgreSQL, AWS e Docker. Experiência com APIs REST, testes com Jest e CI/CD. Diferencial: Next.js e microserviços. Regime remoto, salário a combinar.'},
-  {id:'s2', title:'Desenvolvedor Front-End React', company:'E-commerce — Remoto', location:'Remoto — Brasil', remote:true, source:'Exemplo BR', url:'https://www.gupy.io/', posted:'Exemplo', description:'Vaga Front-End React com TypeScript, Tailwind, Next.js, testes com Cypress e consumo de APIs REST e GraphQL. Desejável Figma e experiência com performance web.'},
-  {id:'s3', title:'Desenvolvedor Back-End Python', company:'Fintech — São Paulo / Híbrido', location:'São Paulo, SP — Híbrido', remote:false, source:'Exemplo BR', url:'https://www.infojobs.com.br/', posted:'Exemplo', description:'Back-End Python com Django ou Flask, PostgreSQL, Docker, AWS, testes automatizados e metodologias ágeis Scrum. Experiência com microsserviços e filas é diferencial.'},
-  {id:'s4', title:'Desenvolvedor Mobile Flutter', company:'App de delivery — Remoto', location:'Remoto — Brasil', remote:true, source:'Exemplo BR', url:'https://www.catho.com.br/', posted:'Exemplo', description:'Flutter, Dart, Firebase, Git, consumo de APIs REST, publicação em lojas. Diferencial: React Native e testes.'}
+  {id:'s1', title:'Desenvolvedor Full-Stack React + Node (Pleno)', company:'Startup de SaaS — São Paulo / Remoto', location:'São Paulo, SP — Remoto', remote:true, country:'BR', workType:'remote', jobType:'full_time', source:'Exemplo BR', url:'https://www.linkedin.com/jobs/search/?keywords=Desenvolvedor%20Full-Stack', posted:'Exemplo', description:'Buscamos dev Full-Stack com React, TypeScript, Node.js, PostgreSQL, AWS e Docker. Experiência com APIs REST, testes com Jest e CI/CD. Diferencial: Next.js e microserviços. Regime remoto, salário a combinar.'},
+  {id:'s2', title:'Desenvolvedor Front-End React', company:'E-commerce — Remoto', location:'Remoto — Brasil', remote:true, country:'BR', workType:'remote', jobType:'full_time', source:'Exemplo BR', url:'https://www.gupy.io/', posted:'Exemplo', description:'Vaga Front-End React com TypeScript, Tailwind, Next.js, testes com Cypress e consumo de APIs REST e GraphQL. Desejável Figma e experiência com performance web.'},
+  {id:'s3', title:'Desenvolvedor Back-End Python', company:'Fintech — São Paulo / Híbrido', location:'São Paulo, SP — Híbrido', remote:false, country:'BR', workType:'hybrid', jobType:'full_time', source:'Exemplo BR', url:'https://www.infojobs.com.br/', posted:'Exemplo', description:'Back-End Python com Django ou Flask, PostgreSQL, Docker, AWS, testes automatizados e metodologias ágeis Scrum. Experiência com microsserviços e filas é diferencial.'},
+  {id:'s4', title:'Desenvolvedor Mobile Flutter', company:'App de delivery — Remoto', location:'Remoto — Brasil', remote:true, country:'BR', workType:'remote', jobType:'full_time', source:'Exemplo BR', url:'https://www.catho.com.br/', posted:'Exemplo', description:'Flutter, Dart, Firebase, Git, consumo de APIs REST, publicação em lojas. Diferencial: React Native e testes.'},
+  {id:'s5', title:'Senior Frontend Engineer (React)', company:'Tech Startup — Berlin, Germany', location:'Berlin, Germany', remote:false, country:'DE', workType:'onsite', jobType:'full_time', source:'Exemplo INT', url:'https://www.linkedin.com/jobs/search/?keywords=Frontend%20Engineer', posted:'Exemplo', description:'Frontend Engineer with React, TypeScript, Next.js and GraphQL. Experience with CI/CD, testing with Jest and Cypress, and performance optimization. English required, German is a plus.'},
+  {id:'s6', title:'Remote Backend Engineer (Node.js)', company:'Global SaaS — United States (Remote)', location:'Remote — United States', remote:true, country:'US', workType:'remote', jobType:'contract', source:'Exemplo INT', url:'https://www.linkedin.com/jobs/search/?keywords=Backend%20Engineer', posted:'Exemplo', description:'Remote Backend Engineer with Node.js, PostgreSQL, AWS and Docker. Contract role, worldwide applicants welcome. Experience with microservices and REST APIs.'}
 ];
 
 // ---------- Tabs ----------
@@ -56,7 +132,7 @@ function readProfileForm(){
 }
 $('#saveProfileBtn').addEventListener('click',()=>{
   profile=readProfileForm(); store.set('empregamatch_profile',profile);
-  $('#profileStatus').textContent='Perfil salvo no seu navegador. Agora busque uma vaga na aba 2.';
+  $('#profileStatus').textContent=(typeof t==='function'?t('profileSaved'):'Perfil salvo no seu navegador. Agora busque uma vaga na aba 2.');
 });
 $('#clearProfileBtn').addEventListener('click',()=>{ if(confirm('Limpar perfil salvo?')){ profile=null; localStorage.removeItem('empregamatch_profile'); location.reload(); }});
 $('#loadSampleBtn').addEventListener('click',()=>{
@@ -66,14 +142,19 @@ $('#loadSampleBtn').addEventListener('click',()=>{
 });
 
 // PDF — pdf.js via CDN
-if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
+// pdf.js é local (lib/) — o PWA é offline-first e não pode depender de CDN
+// para ler o currículo em PDF. Antes vinha do cdnjs e falhava offline.
+if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js'; }
 async function extractPdf(file){
   $('#pdfStatus').textContent='Lendo PDF...';
   try{
     const buf=await file.arrayBuffer();
     const pdf=await pdfjsLib.getDocument({data:buf}).promise;
     let text='';
-    for(let i=1;i<=pdf.numPages;i++){ const page=await pdf.getPage(i); const c=await page.getTextContent(); text+=c.items.map(it=>it.str).join(' ')+'\n'; }
+    // Preserva as quebras de linha do PDF (item.hasEOL): juntar tudo com
+    // espaço virava uma linha só e o parser do autofill não achava nome,
+    // título, experiências etc. — os testes do Playwright pegaram isto.
+    for(let i=1;i<=pdf.numPages;i++){ const page=await pdf.getPage(i); const c=await page.getTextContent(); text+=c.items.map(it=>it.str+(it.hasEOL?'\n':' ')).join('')+'\n'; }
     $('#resumeText').value=text.slice(0,12000);
     $('#pdfStatus').textContent=`PDF lido: ${pdf.numPages} página(s), ${text.length} caracteres. Preenchendo o perfil automaticamente...`;
     // Preenchimento automático (autofill.js): nome, título, e-mail, telefone,
@@ -104,31 +185,64 @@ $('#importDataInput').addEventListener('change',async e=>{
 
 // ---------- Busca de vagas ----------
 function normalizeArbeitnow(d){
-  return (d.data||[]).map(j=>({id:'an-'+j.slug, title:j.title, company:j.company_name, location:j.location||'Remoto', remote:/remote/i.test(j.location||'')||/remote/i.test(j.job_types||''), source:'Arbeitnow', url:j.url, posted:j.created_at?new Date(j.created_at).toLocaleDateString('pt-BR'):'', description:(j.description||'').replace(/<[^>]+>/g,' ').slice(0,2000)}));
+  return (d.data||[]).map(j=>{
+    const job={id:'an-'+j.slug, title:j.title, company:j.company_name, location:j.location||'Remoto', remote:/remote/i.test(j.location||'')||/remote/i.test(j.job_types||''), source:'Arbeitnow', url:j.url, posted:j.created_at?new Date(j.created_at).toLocaleDateString('pt-BR'):'', description:(j.description||'').replace(/<[^>]+>/g,' ').slice(0,2000), job_types:(j.job_types||[]).join(' ')};
+    job.country=detectCountry(job.location); job.workType=normalizeWorkType(job); job.jobType=normalizeJobType(job);
+    return job;
+  });
 }
 function normalizeRemotive(d){
-  return (d.jobs||[]).map(j=>({id:'rm-'+j.id, title:j.title, company:j.company_name, location:j.candidate_required_location||'Remoto', remote:true, source:'Remotive', url:j.url, posted:j.publication_date?new Date(j.publication_date).toLocaleDateString('pt-BR'):'', description:(j.description||'').replace(/<[^>]+>/g,' ').slice(0,2000)}));
+  return (d.jobs||[]).map(j=>{
+    const job={id:'rm-'+j.id, title:j.title, company:j.company_name, location:j.candidate_required_location||'Remoto', remote:true, source:'Remotive', url:j.url, posted:j.publication_date?new Date(j.publication_date).toLocaleDateString('pt-BR'):'', description:(j.description||'').replace(/<[^>]+>/g,' ').slice(0,2000), job_type:j.job_type||''};
+    job.country=detectCountry(job.location); job.workType=normalizeWorkType(job); job.jobType=normalizeJobType(job);
+    return job;
+  });
 }
+// Preenche o seletor de país e liga/desliga conforme o toggle internacional.
+function populateCountrySelect(){
+  const sel=document.getElementById('qCountry'); if(!sel) return;
+  const all=(typeof t==='function'?t('allCountries'):'Todos os países');
+  sel.innerHTML=`<option value="all">${all}</option>`+COUNTRIES.map(c=>`<option value="${c.code}">${c.names[0]}</option>`).join('');
+}
+function updateInternationalUI(){
+  const on=document.getElementById('qInternational')?.checked;
+  const sel=document.getElementById('qCountry'); if(sel) sel.disabled=!on;
+}
+document.getElementById('qInternational')?.addEventListener('change',updateInternationalUI);
+populateCountrySelect(); updateInternationalUI();
 async function searchJobs(){
   const q=($('#qTitle').value||'developer').trim();
   const loc=$('#qLocation').value.trim();
-  const remote=$('#qRemote').value;
+  const workType=$('#qWorkType').value;
+  const jobType=$('#qJobType').value;
   const src=$('#qSource').value;
-  $('#searchStatus').textContent='Buscando...';
+  const international=document.getElementById('qInternational')?.checked;
+  const country=document.getElementById('qCountry')?.value||'all';
+  $('#searchStatus').textContent=(typeof t==='function'?t('searching'):'Buscando...');
   let results=[];
   const tryFetch=async(url,fn)=>{ try{ const r=await fetch(url); if(!r.ok) throw 0; return fn(await r.json()); }catch{ return []; } };
   if(src==='all'||src==='arbeitnow') results=results.concat(await tryFetch(`https://www.arbeitnow.com/api/job-board-api?search=${encodeURIComponent(q)}`,normalizeArbeitnow));
   if(src==='all'||src==='remotive') results=results.concat(await tryFetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(q)}&limit=20`,normalizeRemotive));
-  // filtro local
+  // filtros locais: localização, tipo de trabalho, tipo de vaga
   if(loc) results=results.filter(j=>(j.location+' '+j.title).toLowerCase().includes(loc.toLowerCase()));
-  if(remote==='remote') results=results.filter(j=>j.remote);
-  if(remote==='onsite') results=results.filter(j=>!j.remote);
-  // exemplos BR sempre como complemento, para o demo funcionar offline
-  const samples=SAMPLE_JOBS.filter(j=>!q || (j.title+' '+j.description).toLowerCase().includes(q.toLowerCase().split(' ')[0]) || q.toLowerCase().includes('desenvolvedor') || q.toLowerCase().includes('developer'));
-  if(src==='sample'){ results=samples; }
-  else { results=[...results, ...samples.filter(s=>!results.some(r=>r.title===s.title))]; }
+  if(workType) results=results.filter(j=>(j.workType||normalizeWorkType(j))===workType);
+  if(jobType) results=results.filter(j=>(j.jobType||normalizeJobType(j))===jobType);
+  // internacional: sem o toggle, só vagas do Brasil; com ele, todos os países
+  // (ou só o país escolhido). Vaga remota "global" (sem país) vale para os dois.
+  const keepCountry=j=>{
+    const c=jobCountry(j);
+    if(!international) return !c || c==='BR';
+    if(country==='all') return true;
+    return !c || c===country;
+  };
+  results=results.filter(keepCountry);
+  // exemplos sempre como complemento, para o demo funcionar offline
+  const samples=SAMPLE_JOBS.filter(j=>!q || (j.title+' '+j.description).toLowerCase().includes(q.toLowerCase().split(' ')[0]) || q.toLowerCase().includes('desenvolvedor') || q.toLowerCase().includes('developer') || q.toLowerCase().includes('engineer'));
+  const samplesFiltered=samples.filter(j=>{ if(workType && (j.workType||'')!==workType) return false; if(jobType && (j.jobType||'')!==jobType) return false; return keepCountry(j); });
+  if(src==='sample'){ results=samplesFiltered; }
+  else { results=[...results, ...samplesFiltered.filter(s=>!results.some(r=>r.title===s.title))]; }
   jobs=results.slice(0,30); store.set('empregamatch_jobs',jobs);
-  $('#searchStatus').textContent=results.length?`${results.length} vagas encontradas. Fontes ao vivo podem falhar por CORS/offline — nesse caso os exemplos entram para você testar o gerador de currículo.`:'Nenhuma vaga encontrada. Tente um termo mais amplo, como “developer” ou “React”.';
+  $('#searchStatus').textContent=results.length?`${results.length} ${(typeof t==='function'?t('searchStatusFound'):'vagas encontradas')}.`:(typeof t==='function'?t('noResults'):'Nenhuma vaga encontrada. Tente um termo mais amplo, como “developer” ou “React”.');
   renderJobs();
 }
 $('#searchBtn').addEventListener('click',searchJobs);
@@ -140,31 +254,39 @@ $('#openSitesBtn').addEventListener('click',()=>{
 });
 $('#addManualBtn').addEventListener('click',()=>{
   const t=$('#mTitle').value.trim(); if(!t){ alert('Informe ao menos o título da vaga.'); return; }
-  const job={id:'manual-'+Date.now(), title:t, company:$('#mCompany').value.trim()||'Empresa não informada', location:'—', remote:false, source:'Manual (colada por você)', url:$('#mUrl').value.trim()||'', posted:'Hoje', description:$('#mDesc').value.trim()};
+  const manualCountry=($('#mCountry').value||'').trim();
+  const job={id:'manual-'+Date.now(), title:t, company:$('#mCompany').value.trim()||'Empresa não informada', location:manualCountry||'—', remote:false, country:detectCountry(manualCountry)||'BR', source:'Manual (colada por você)', url:$('#mUrl').value.trim()||'', posted:'Hoje', description:$('#mDesc').value.trim()};
+  job.workType=normalizeWorkType(job); job.jobType=normalizeJobType(job);
   jobs=[job,...jobs]; store.set('empregamatch_jobs',jobs); renderJobs();
-  $('#mTitle').value=''; $('#mCompany').value=''; $('#mUrl').value=''; $('#mDesc').value='';
+  $('#mTitle').value=''; $('#mCompany').value=''; $('#mUrl').value=''; $('#mDesc').value=''; $('#mCountry').value='';
   document.getElementById('resultsTitle').scrollIntoView({behavior:'smooth'});
 });
 
 function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function workTypeLabel(wt){ return {remote:'workRemote', hybrid:'workHybrid', onsite:'workOnsite'}[wt] || 'workAny'; }
+function jobTypeLabel(jt){ return {full_time:'jobFull', part_time:'jobPart', contract:'jobContract', internship:'jobInternship', freelance:'jobFreelance'}[jt] || 'jobAny'; }
 function renderJobs(){
   const el=$('#jobsList');
-  if(!jobs.length){ el.innerHTML='<p class="muted">Nenhuma vaga ainda. Busque acima ou cole uma vaga manualmente.</p>'; return; }
+  const tr=k=>(typeof t==='function'?t(k):k);
+  if(!jobs.length){ el.innerHTML=`<p class="muted">${tr('noJobs')}</p>`; return; }
   el.innerHTML=jobs.map(j=>{
     const t=tailored.find(x=>x.jobId===j.id);
     const checked=(typeof batchSelected!=='undefined' && batchSelected.has(j.id))?'checked':'';
+    const c=jobCountry(j);
+    const badges=[c?`<span class="tag">${esc(c)}</span>`:'', j.workType?`<span class="tag">${tr(workTypeLabel(j.workType))}</span>`:'', j.jobType?`<span class="tag">${tr(jobTypeLabel(j.jobType))}</span>`:''].filter(Boolean).join('');
     return `
     <article class="job">
-      <label class="batch-select"><input type="checkbox" ${checked} onchange="toggleBatchSelect('${j.id}', this.checked)"> Selecionar para o lote</label>
+      <label class="batch-select"><input type="checkbox" ${checked} onchange="toggleBatchSelect('${j.id}', this.checked)"> ${tr('selectForBatch')}</label>
       <h3>${esc(j.title)}</h3>
       <div class="muted">${esc(j.company)} • ${esc(j.location)} • ${esc(j.source)} ${j.posted?('• '+esc(j.posted)):''}</div>
-      ${t?`<div class="muted"><span class="material-symbols-rounded">check_circle</span> Currículo próprio desta vaga gerado — Nota ATS <b>${t.score}%</b> • ${esc(t.createdAt)}</div>`:''}
+      ${badges?`<div class="tags">${badges}</div>`:''}
+      ${t?`<div class="muted"><span class="material-symbols-rounded">check_circle</span> ${tr('tailoredForJob')} — ${tr('atsScore')} <b>${t.score}%</b> • ${esc(t.createdAt)}</div>`:''}
       <p>${esc((j.description||'').slice(0,300))}${(j.description||'').length>300?'…':''}</p>
       <div class="row">
-        <button class="btn primary" onclick="tailorFor('${j.id}')"><span class="material-symbols-rounded">auto_awesome</span> Gerar currículo sob medida</button>
-        <button class="btn" onclick="applyAssisted('${j.id}')"><span class="material-symbols-rounded">rocket_launch</span> Candidatar-se (assistido)</button>
-        ${j.url?`<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Abrir vaga original ↗</a>`:''}
-        <button class="btn" onclick="copyJob('${j.id}')">Copiar descrição</button>
+        <button class="btn primary" onclick="tailorFor('${j.id}')"><span class="material-symbols-rounded">auto_awesome</span> ${tr('generateTailored')}</button>
+        <button class="btn" onclick="applyAssisted('${j.id}')"><span class="material-symbols-rounded">rocket_launch</span> ${tr('applyAssisted')}</button>
+        ${j.url?`<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">${tr('openOriginal')} ↗</a>`:''}
+        <button class="btn" onclick="copyJob('${j.id}')">${tr('copyDescription')}</button>
       </div>
     </article>`;
   }).join('');
@@ -190,10 +312,17 @@ function atsScore(job){
 // genérico reutilizado para todas. Cada chamada cruza as palavras-chave
 // daquela vaga com o perfil, reordena as experiências e reescreve o resumo
 // só para ela. Usado pelo botão individual e pelo modo lote (batch.js).
+// IDIOMA DO CURRÍCULO: se a vaga é de outro país (não Brasil), o resumo e a
+// carta saem em INGLÊS — é o idioma que o recrutador de lá espera. O conteúdo
+// do seu perfil (experiências, formação) é usado como você escreveu; os textos
+// gerados (resumo adaptado, carta e títulos) saem no idioma da vaga.
 function buildTailoredForJob(job){
   const {score, matched, missing, jobKeys}=atsScore(job);
   const topSkills=matched.slice(0,6);
-  const summary=`${profile.title||'Profissional'} com experiência em ${topSkills.join(', ')||'desenvolvimento de software'}, buscando a vaga de ${job.title} na ${job.company}. ${profile.summary||''}`.slice(0,600);
+  const en=isInternationalJob(job);
+  const summary=en
+    ? `${profile.title||'Professional'} with experience in ${topSkills.join(', ')||'software development'}, applying for the ${job.title} role at ${job.company}. Proven track record delivering results with ${topSkills.slice(0,3).join(', ')||'agile practices and data-driven decisions'}.`
+    : `${profile.title||'Profissional'} com experiência em ${topSkills.join(', ')||'desenvolvimento de software'}, buscando a vaga de ${job.title} na ${job.company}. ${profile.summary||''}`.slice(0,600);
   // reordena experiências: as que contêm palavras da vaga primeiro
   const jobLow=(job.description+' '+job.title).toLowerCase();
   const exp=[...(profile.experience||[])].sort((a,b)=>{
@@ -201,11 +330,23 @@ function buildTailoredForJob(job){
     const sb=SKILLS.filter(s=>b.toLowerCase().includes(s) && jobLow.includes(s)).length;
     return sb-sa;
   });
-  return {id:'t-'+Date.now()+'-'+job.id, jobId:job.id, jobTitle:job.title, company:job.company, url:job.url, score, matched, missing, jobKeys, summary, experience:exp, createdAt:new Date().toLocaleString('pt-BR')};
+  return {id:'t-'+Date.now()+'-'+job.id, jobId:job.id, jobTitle:job.title, company:job.company, url:job.url, score, matched, missing, jobKeys, summary, experience:exp, locale:en?'en':'pt', createdAt:new Date().toLocaleString('pt-BR')};
 }
 window.buildTailoredForJob=buildTailoredForJob;
 function buildCoverLetter(t){
   const p=profile;
+  if(t.locale==='en'){
+    return `Dear ${t.company} team,
+
+My name is ${p.name||''} and I am applying for the ${t.jobTitle} position.
+${t.summary}
+
+My most relevant experience for this role includes: ${(t.experience[0]||'').slice(0,200)}
+I am proficient in ${t.matched.slice(0,5).join(', ')||'software development'} and ready to contribute from day one.
+
+Thank you for your consideration.
+${p.name||''} — ${p.email||''} — ${p.phone||''}`;
+  }
   return `Olá, equipe ${t.company},
 
 Meu nome é ${p.name||''} e estou me candidatando à vaga de ${t.jobTitle}.
@@ -224,6 +365,7 @@ window.tailoredCopyText=function(jobId){
   const t=tailored.find(x=>x.jobId===jobId);
   if(!job) return '';
   if(!t) return `Vaga: ${job.title} — ${job.company}`;
+  if(t.locale==='en') return `Tailored résumé — ${t.jobTitle} (${t.company}) — ATS score ${t.score}%\n\nSummary: ${t.summary}\n\nSkills matching this job: ${t.matched.join(', ')||'—'}\n\nExperience (reordered for this job):\n${t.experience.map(e=>'- '+e).join('\n')}\n\nCover letter:\n${buildCoverLetter(t)}`;
   return `Currículo sob medida — ${t.jobTitle} (${t.company}) — Nota ATS ${t.score}%\n\nResumo: ${t.summary}\n\nHabilidades que batem com esta vaga: ${t.matched.join(', ')||'—'}\n\nExperiência (reordenada para esta vaga):\n${t.experience.map(e=>'- '+e).join('\n')}\n\nCarta de apresentação:\n${buildCoverLetter(t)}`;
 };
 window.tailorFor=id=>{
@@ -243,14 +385,15 @@ window.tailorFor=id=>{
 function renderTailored(){
   $('#tailoredCount').textContent=tailored.length;
   const el=$('#tailoredList');
-  if(!tailored.length){ el.innerHTML='<p class="muted">Nenhum currículo gerado ainda.</p>'; return; }
+  const tr=k=>(typeof t==='function'?t(k):k);
+  if(!tailored.length){ el.innerHTML=`<p class="muted">${tr('noTailored')}</p>`; return; }
   el.innerHTML=tailored.map(t=>{
     const cls=t.score>=70?'good':t.score>=40?'mid':'low';
     return `<article class="job">
       <h3>${esc(t.jobTitle)} — ${esc(t.company)}</h3>
-      <div>Nota ATS: <span class="score ${cls}">${t.score}%</span> • gerado em ${esc(t.createdAt)}</div>
+      <div>${tr('atsScore')}: <span class="score ${cls}">${t.score}%</span> • ${tr('generatedAt')} ${esc(t.createdAt)}${t.locale==='en'?' • English':''}</div>
       <div class="tags">${t.matched.map(m=>`<span class="tag"><span class="material-symbols-rounded">check</span> ${esc(m)}</span>`).join('')}${t.missing.slice(0,6).map(m=>`<span class="tag miss">falta: ${esc(m)}</span>`).join('')}</div>
-      ${t.missing.length?`<p class="muted">Para subir a nota, inclua no currículo (se for verdade): <b>${esc(t.missing.slice(0,5).join(', '))}</b> — só adicione o que você realmente sabe.</p>`:''}
+      ${t.missing.length?`<p class="muted">${tr('missingForAts')}: <b>${esc(t.missing.slice(0,5).join(', '))}</b> — só adicione o que você realmente sabe.</p>`:''}
       <div class="row"><button class="btn primary" onclick="showPreviewById('${t.id}')">Ver currículo</button>${t.url?`<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Abrir vaga ↗</a>`:''}</div>
     </article>`;
   }).join('');
@@ -258,17 +401,24 @@ function renderTailored(){
 window.showPreviewById=id=>{ const t=tailored.find(x=>x.id===id); if(t) showPreview(t); };
 function showPreview(t){
   currentTailored=t;
+  const tr=k=>(typeof window.t==='function'?window.t(k):k);
   $('#resumePreview').hidden=false;
-  $('#previewTitle').textContent=`Currículo sob medida — ${t.jobTitle}`;
-  $('#previewMeta').textContent=`${t.company} • Nota ATS ${t.score}% • Gerado em ${t.createdAt}`;
+  // O título da prévia é o título do documento gerado — vai no idioma do
+  // currículo (inglês quando a vaga é internacional), não no idioma da UI.
+  $('#previewTitle').textContent=`${t.locale==='en'?'Tailored résumé':tr('resumePreviewTitle')} — ${t.jobTitle}`;
+  $('#previewMeta').textContent=`${t.company} • ${tr('atsScore')} ${t.score}% • ${tr('generatedAt')} ${t.createdAt}${t.locale==='en'?' • English':''}`;
   const p=profile;
+  // Títulos da prévia no idioma do currículo (inglês quando a vaga é internacional).
+  const h = t.locale==='en'
+    ? {summary:'Summary — tailored for this job', skills:'Skills matching this job', exp:'Experience — reordered by relevance', edu:'Education'}
+    : {summary:tr('summaryHeading'), skills:tr('skillsHeading'), exp:tr('experienceHeading'), edu:tr('educationHeading')};
   $('#previewBody').innerHTML=`
     <h2>${esc(p.name||'Seu nome')}</h2>
     <div class="muted">${esc(p.title||'')} • ${esc(p.location||'')} • ${esc(p.email||'')} • ${esc(p.phone||'')} • ${esc(p.links||'')}</div>
-    <h3>Resumo — adaptado para esta vaga</h3><p>${esc(t.summary)}</p>
-    <h3>Habilidades que batem com a vaga</h3><p>${t.matched.map(esc).join(' • ')||'—'}</p>
-    <h3>Experiência — reordenada por relevância</h3><ul>${t.experience.map(e=>`<li>${esc(e)}</li>`).join('')||'<li>Adicione suas experiências na aba 1.</li>'}</ul>
-    <h3>Formação</h3><p>${esc(p.education||'—')}</p>`;
+    <h3>${h.summary}</h3><p>${esc(t.summary)}</p>
+    <h3>${h.skills}</h3><p>${t.matched.map(esc).join(' • ')||'—'}</p>
+    <h3>${h.exp}</h3><ul>${t.experience.map(e=>`<li>${esc(e)}</li>`).join('')||'<li>Adicione suas experiências na aba 1.</li>'}</ul>
+    <h3>${h.edu}</h3><p>${esc(p.education||'—')}</p>`;
   $('#coverLetter').value=buildCoverLetter(t);
   $('#resumePreview').scrollIntoView({behavior:'smooth'});
 }
@@ -278,7 +428,9 @@ $('#copyCoverBtn').addEventListener('click',()=>{ navigator.clipboard.writeText(
 $('#downloadMdBtn').addEventListener('click',()=>{
   if(!currentTailored) return;
   const t=currentTailored, p=profile;
-  const md=`# ${p.name} — ${t.jobTitle}\n\n${t.summary}\n\n## Habilidades\n${t.matched.join(', ')}\n\n## Experiência\n${t.experience.map(e=>'- '+e).join('\n')}\n\n## Carta\n${$('#coverLetter').value}\n`;
+  const md=t.locale==='en'
+    ? `# ${p.name} — ${t.jobTitle}\n\n${t.summary}\n\n## Skills\n${t.matched.join(', ')}\n\n## Experience\n${t.experience.map(e=>'- '+e).join('\n')}\n\n## Cover letter\n${$('#coverLetter').value}\n`
+    : `# ${p.name} — ${t.jobTitle}\n\n${t.summary}\n\n## Habilidades\n${t.matched.join(', ')}\n\n## Experiência\n${t.experience.map(e=>'- '+e).join('\n')}\n\n## Carta\n${$('#coverLetter').value}\n`;
   const blob=new Blob([md],{type:'text/markdown'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`curriculo-${t.jobTitle.replace(/[^a-z0-9]+/gi,'-')}.md`; a.click();
 });
 

@@ -35,7 +35,7 @@ function renderTracking(){
   const el=document.getElementById('trackingList'); if(!el) return;
   const f=(document.getElementById('trackFilter')?.value)||'';
   const list=applications.filter(a=>!f||a.status===f);
-  if(!list.length){ el.innerHTML='<p class="muted">Nenhuma candidatura ainda. Gere um currículo sob medida e clique em “Candidatar-se”.</p>'; return; }
+  if(!list.length){ el.innerHTML=`<p class="muted">${(typeof t==='function'?t('noApps'):'Nenhuma candidatura ainda. Gere um currículo sob medida e clique em “Candidatar-se”.')}</p>`; return; }
   el.innerHTML=list.map(a=>`<article class="job">
     <h3>${a.title} — ${a.company}</h3>
     <div class="muted">${a.source} • criada ${a.createdAt} • atualizada ${a.updatedAt} ${a.url?`• <a href="${a.url}" target="_blank" rel="noopener">ver vaga ↗</a>`:''}</div>

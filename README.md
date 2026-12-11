@@ -1,6 +1,29 @@
 # EmpregaMatch — PWA: currículo sob medida para cada vaga
 
-> **Novo nome (v4, 10/12/2026):** o projeto era **VagaMatch** e passou a se chamar **EmpregaMatch** — nome parecido, verificado em busca na web em 2026-12-10 sem produto com esse nome exato (VagaFit, VagaCerta, VagaIdeal e CarreirasMatch já existem e foram descartados). O repositório no GitHub continua `cesarlc/vagas-match` até que o dono decida renomeá-lo; a marca, o PWA e a logo são EmpregaMatch. Quem já usava o VagaMatch mantém os dados: as chaves `vagamatch_*` do localStorage são migradas para `empregamatch_*` na primeira abertura.
+> **Novo nome (v4, 10/12/2026):** o projeto era **VagaMatch** e passou a se chamar **EmpregaMatch** — nome parecido, verificado em busca na web em 2026-12-10 sem produto com esse nome exato (VagaFit, VagaCerta, VagaIdeal e CarreirasMatch já existem e foram descartados). O repositório no GitHub foi renomeado em 2026-12-10 para `cesarlc/emprega-match` (o endereço antigo redireciona para o novo). Quem já usava o VagaMatch mantém os dados: as chaves `vagamatch_*` do localStorage são migradas para `empregamatch_*` na primeira abertura.
+
+## v4.2 — Testes Playwright em todo o projeto (10/12/2026)
+- **Suíte de testes (`tests/`, 28 testes, todos passando):** smoke do topo (inclui regressão do botão quebrado da v4.1), perfil e preenchimento automático, busca e currículo com nota ATS, modo lote (2 vagas → 2 currículos diferentes), acompanhamento e contas, login local, upload de PDF e PWA/acessibilidade. Detalhes em `tests/README.md`.
+- **Como rodar:** `npm install` → `npx playwright install chromium` → `npm test` (headless), `npm run test:ui` (interativo), `npm run test:headed` (navegador visível). O Playwright sobe o servidor sozinho (`python3 -m http.server 4173`).
+- **CI:** `.github/workflows/test.yml` roda `npm test` a cada push/PR na `main`. Atenção: o GitHub não aceita criar arquivos de workflow pela API — crie esse arquivo pela interface web do GitHub, como foi o `deploy.yml`.
+- **Bugs que os testes pegaram e que foram corrigidos nesta versão:**
+  - Botão “Instalar app” aparecia mesmo com `hidden`: o `display` do `.btn` vencia o atributo `hidden` — corrigido com `[hidden]{display:none!important}` em `styles.css`.
+  - Modal de login ficava aberto por cima do topo depois de criar conta/entrar — agora fecha sozinho (`auth.js`).
+  - Leitura de PDF juntava todas as linhas numa só e o autofill não achava nada — agora preserva as quebras de linha (`app.js`, `item.hasEOL`).
+  - Topo sem quebra de linha no celular (390px) — `.topbar` agora quebra para duas linhas.
+  - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
+  - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
+
+## v5 — Internacionalização, filtros e vagas internacionais (10/12/2026)
+- **Internacionalização (`i18n.js`, 12 idiomas):** português, inglês, espanhol, francês, alemão, italiano, holandês, polonês, russo, japonês, chinês e árabe. O idioma é detectado automaticamente pelo **país do IP** de quem acessa (ipwho.is, sem chave; sem IP ou sem país mapeado, usa o idioma do navegador) e pode ser trocado no seletor do topo — a escolha fica salva no navegador. Sem tradução para uma chave, cai para inglês e depois português.
+- **Filtros de busca:** tipo de vaga (tempo integral, meio período, contrato, estágio, freelancer), tipo de trabalho (**remoto, híbrido ou presencial**) e localização, além da fonte.
+- **Vagas internacionais:** checkbox “Buscar vagas internacionais (todos os países do mundo)” — sem ele, só aparecem vagas do Brasil; com ele, o mundo todo, com filtro opcional por país (lista de países). As vagas mostram selos de país, tipo de trabalho e tipo de vaga. Vaga colada manualmente também tem campo de país.
+- **Currículo e carta em inglês:** quando a vaga é de outro país (não Brasil), o resumo adaptado, os títulos da prévia e a **carta de apresentação saem em inglês** (`buildTailoredForJob` detecta o país da vaga por `detectCountry`). Vaga brasileira continua em português. O conteúdo do seu perfil (experiências, formação) é usado como você escreveu; os textos gerados saem no idioma da vaga.
+- **Autofill melhorado para currículos reais:** testado com o CV real do Cesar — agora entende nome TODO EM MAIÚSCULAS, título em 2 linhas e o formato “Cargo | Empresa” + linha de período + bullets, virando “Cargo | Empresa | Período | conquista”; e filtra o lixo da seção de competências (títulos de coluna, ícones).
+- **Testes:** suíte subiu para 40 testes, todos passando (`tests/09-i18n-international.spec.js`).
+
+## v4.1 — Correção do topo (10/12/2026)
+- O botão “Entrar / Criar conta” mostrava o código `<span class="material-symbols-rounded">lock</span>` como texto, porque `updateAuthUI()` em `auth.js` usava `textContent` com HTML — corrigido para `innerHTML`.
 
 ## v4 — Preenchimento automático, ícones Material e botões padronizados (10/12/2026)
 - **Preenchimento automático (`autofill.js`):** envie o PDF do currículo ou o PDF exportado do LinkedIn (LinkedIn → perfil → Mais → Salvar como PDF), ou cole o texto do perfil e clique em “Preencher automaticamente”. O parser extrai nome, título, e-mail, telefone, localização, resumo, experiências, habilidades, formação e links, preenche o formulário e já salva — você só revisa o que faltar. Nada é inventado: só o que está no documento.

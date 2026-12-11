@@ -86,7 +86,7 @@ window.generateBatchTailored = function () {
   renderJobs();
   updateBatchUI();
   const scores = results.map(r => `${r.jobTitle} — ATS ${r.score}%`).join('\n• ');
-  batchStatus(`${results.length} currículo(s) gerado(s) — 1 por vaga, cada um com sua própria nota ATS.`);
+  batchStatus(`${results.length} ${(typeof t==='function'?t('batchDone'):'currículo(s) gerado(s) — 1 por vaga, cada um com sua própria nota ATS.')}`);
   alert(`Lote pronto — 1 currículo por vaga:\n\n• ${scores}\n\nVeja cada um na aba “Currículos sob medida”. Nenhum currículo foi reutilizado entre vagas.`);
 };
 

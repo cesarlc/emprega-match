@@ -22,7 +22,8 @@ const AGILE_SKILLS = [
 const SECTION_HEADERS = /^(resumo|summary|sobre|about|perfil|objetivo|experi[eê]ncia|experience|habilidades|skills|compet[eê]ncias|forma[çc][aã]o|educa[çc][aã]o|education|projetos|projects|contato|contact|certifica[çc][õo]es|idiomas|languages)\b/i;
 
 function _lines(text) {
-  return (text || '').replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean);
+  // Remove caracteres invisíveis do PDF (espaço de largura zero após "•") que sujavam os textos.
+  return (text || '').replace(/\r/g, '').replace(/[\u200B\uFEFF]/g, '').split('\n').map(s => s.trim()).filter(Boolean);
 }
 function _section(text, startRe, stopRe) {
   const lines = _lines(text);
@@ -61,18 +62,30 @@ function parseProfileText(text) {
   if (ghMatch) filled.links = 'https://' + ghMatch[0];
 
   // Nome: primeira linha com cara de nome de pessoa (2-4 palavras, sem seção, sem @, sem dígitos).
+  // Vale também nome TODO EM MAIÚSCULAS (formato comum de currículo/PDF do LinkedIn),
+  // normalizado para "Nome Sobrenome" — antes o parser ignorava e pegava a 2ª linha do título.
   const stopName = /^(resumo|summary|sobre|about|perfil|objetivo|experi|habilidades|skills|forma|educa|contato|curriculo|currículo|vaga|http|www\.|\(\d|\+55)/i;
+  const titleCase = s => s.split(/\s+/).map(w => w.length > 2 ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w).join(' ');
   for (const l of lines.slice(0, 6)) {
-    if (stopName.test(l) || l.includes('@') || /\d/.test(l) || l.length > 55) continue;
+    if (stopName.test(l) || l.includes('@') || l.includes('|') || /\d/.test(l) || l.length > 55) continue;
     if (/^[A-ZÀ-Ú][a-zà-ú]+(\s+[A-ZÀ-Ú][a-zà-ú]+){1,3}$/.test(l)) { filled.name = l; break; }
+    if (/^[A-ZÀ-Ú]{2,}(\s+[A-ZÀ-Ú]{2,}){1,3}$/.test(l)) { filled.name = titleCase(l); break; }
   }
-  // Título: linha logo após o nome, com cargo ou " | ", ou a headline do LinkedIn.
+  // Título: linha(s) logo após o nome, com cargo ou " | ", ou a headline do LinkedIn.
+  // O título pode quebrar em 2 linhas no PDF ("... | Especialista em\nTransformação Ágil"),
+  // então junta até 2 linhas seguidas que parecem headline, parando em seção/contato.
   if (filled.name) {
-    const idx = lines.indexOf(filled.name);
-    for (const l of lines.slice(idx + 1, idx + 4)) {
-      if (!l || l.includes('@') || /\(\d{2}\)/.test(l) || locMatch && l === locMatch[0]) continue;
-      if (l.length <= 140) { filled.title = l; break; }
+    const idx = lines.findIndex(l => l === filled.name || titleCase(l) === filled.name);
+    const titleParts = [];
+    for (const l of lines.slice(idx + 1, idx + 5)) {
+      if (!l || l.includes('@') || /\(\d{2}\)/.test(l) || SECTION_HEADERS.test(l) || (locMatch && l === locMatch[0])) break;
+      if (l.length > 140) break;
+      titleParts.push(l);
+      if (!l.includes('|') && titleParts.length >= 1 && /[.!?]$/.test(l)) break;
+      if (titleParts.length >= 2) break;
+      if (!l.includes('|') && titleParts.length >= 1) break;
     }
+    if (titleParts.length) filled.title = titleParts.join(' ').replace(/\s+/g, ' ').trim();
   }
   // Resumo: seção Resumo/Sobre, ou o primeiro parágrafo longo após o título.
   const summarySec = _section(raw, /^(resumo|summary|sobre|about|perfil profissional)\b/i, SECTION_HEADERS);
@@ -88,6 +101,28 @@ function parseProfileText(text) {
   const expPool = expIdx >= 0 ? lines.slice(expIdx + 1) : lines;
   const expLines = expPool.filter(l => (l.match(/\|/g) || []).length >= 2 && l.length > 15 && l.length < 300 && l !== filled.title);
   let experience = [...expLines];
+  // Formato comum de currículo real (ex.: PDF do LinkedIn): "Cargo | Empresa"
+  // numa linha, "Mês Ano – Mês Ano • Cidade, UF" na seguinte e bullets de
+  // conquistas embaixo. Junta os 3 em "Cargo | Empresa | Período | conquista".
+  if (!experience.length) {
+    const periodRe = /^(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez|january|february|march|april|may|june|july|august|september|october|november|december|\d{4})\b/i;
+    for (let i = 0; i < expPool.length; i++) {
+      const l = expPool[i];
+      if ((l.match(/\|/g) || []).length !== 1 || l.length < 5 || l.length > 120 || l === filled.title) continue;
+      const [role, company] = l.split('|').map(s => s.trim());
+      if (!role || !company || /\d/.test(role)) continue;
+      let period = '', achievement = '';
+      const next = expPool[i + 1] || '';
+      if (periodRe.test(next) && (/\d{4}|presente|present/i.test(next))) period = next.replace(/•/g, '|').trim();
+      for (let j = i + 1; j < Math.min(expPool.length, i + 6); j++) {
+        const b = expPool[j];
+        if (/^•/.test(b)) { achievement = b.replace(/^•\s*/, '').trim(); break; }
+        if ((b.match(/\|/g) || []).length === 1 && j > i + 1) break; // próxima experiência
+      }
+      experience.push([role, company, period, achievement].filter(Boolean).join(' | '));
+      if (experience.length >= 8) break;
+    }
+  }
   if (!experience.length) {
     const expSec = _section(raw, /^(experi[eê]ncia|experience)\b/i, /^(habilidades|skills|forma[çc][aã]o|educa[çc][aã]o|projetos|certifica)/i);
     if (expSec) experience = _lines(expSec).filter(l => l.length > 10 && l.length < 300).slice(0, 8);
@@ -97,7 +132,19 @@ function parseProfileText(text) {
   const skillSec = _section(raw, /^(habilidades|skills|compet[eê]ncias)\b/i, SECTION_HEADERS);
   const found = new Map(); // chave minúscula -> primeira grafia encontrada (sem duplicar Scrum/scrum)
   const addSkill = s => { const k = s.trim().toLowerCase(); if (k.length > 1 && k.length < 40 && !found.has(k)) found.set(k, s.trim()); };
-  if (skillSec) skillSec.split(/[,;•\n|]/).forEach(addSkill);
+  // A seção de competências de um PDF real vem com títulos de coluna e ícones
+  // ("🔹 Gestão & Liderança", "IA & Automação", "Ágil") — isso não é habilidade.
+  // Da seção, só vale o que é termo conhecido ou frase curta sem "&"/ícone.
+  const knownSkill = s => {
+    const k = s.trim().toLowerCase();
+    return AGILE_SKILLS.includes(k) || (typeof SKILLS !== 'undefined' && SKILLS.includes(k));
+  };
+  if (skillSec) skillSec.split(/[,;•\n|]/).forEach(tok => {
+    const t = tok.trim();
+    if (!t || /🔹|◆|★/.test(t) || t.includes('&')) return;
+    const words = t.split(/\s+/).length;
+    if (knownSkill(t) || (words >= 2 && words <= 3)) addSkill(t);
+  });
   const low = raw.toLowerCase();
   AGILE_SKILLS.forEach(s => { if (low.includes(s)) addSkill(s); });
   const baseSkills = (typeof SKILLS !== 'undefined' ? SKILLS : []);
