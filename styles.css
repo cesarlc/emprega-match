@@ -46,6 +46,18 @@ h2 .material-symbols-rounded,h3 .material-symbols-rounded{font-size:22px;vertica
 .batch-select input{width:auto;accent-color:var(--teal)}
 .batch-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}
 .btn:disabled{opacity:.5;cursor:not-allowed}
+/* Telas estreitas (390px): o .btn tinha white-space:nowrap e altura fixa,
+   então rótulos longos estouravam o cartão para fora da tela — ex.:
+   "Preencher automaticamente com o texto colado" (perfil) e os botões do
+   lote (vagas). Em telas estreitas o texto pode quebrar em duas linhas. */
+@media(max-width:800px){.btn{white-space:normal;height:auto;min-height:40px;line-height:1.3;padding-top:8px;padding-bottom:8px;text-align:center}}
+/* URLs longas não quebram sozinhas e empurravam o cartão para fora da tela
+   no celular: o link de callback do LinkedIn em <code> (contas) e links
+   longos na descrição da vaga. O min-width:0 impede o item do grid de
+   alargar a coluna além da tela. */
+code{overflow-wrap:anywhere}
+.jobs>*{min-width:0}
+.job{min-width:0;overflow-wrap:anywhere}
 .resume{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin:12px 0}.resume h2{margin:0}.resume h3{margin:16px 0 6px;color:var(--teal)}
 @media print{body *{visibility:hidden}.resume,.resume *{visibility:visible}.resume{position:absolute;inset:0;border:none}}
 

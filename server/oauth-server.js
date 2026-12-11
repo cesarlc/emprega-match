@@ -46,9 +46,16 @@ app.get('/auth/linkedin', (req, res) => {
 app.get('/auth/linkedin/callback', async (req, res) => {
   const { code } = req.query;
   if (!code) return res.status(400).send('Sem código de autorização.');
-  // Troca code -> access_token (servidor -> LinkedIn, com client_secret)
-  const params = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI, client_id: CLIENT_ID, client_secret: CLIENT_SECRET });
-  const r = await fetch('https://www.linkedin.com/oauth/v2/accessToken', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params });
+  // Troca code -> access_token (servidor -> LinkedIn, com client_secret).
+  // O try/catch é obrigatório: no Express 4, uma rejeição de fetch aqui
+  // (rede fora, LinkedIn fora) não é capturada e derruba o processo.
+  let r;
+  try {
+    const params = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI, client_id: CLIENT_ID, client_secret: CLIENT_SECRET });
+    r = await fetch('https://www.linkedin.com/oauth/v2/accessToken', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params });
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: 'falha ao falar com o LinkedIn' });
+  }
   const data = await r.json();
   if (!data.access_token) return res.status(400).json(data);
   // TODO produção: salve o token com criptografia, associe ao usuário logado, NÃO devolva o token puro ao front.
