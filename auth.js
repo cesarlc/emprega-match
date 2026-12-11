@@ -3,7 +3,7 @@
 // NÃO é autenticação de servidor. Para produção, use o backend em server/ com bcrypt + sessão.
 // reCAPTCHA v2: chave de TESTE do Google (sempre passa em localhost). Troque pela sua em
 // Google reCAPTCHA Admin → v2 Checkbox → copie a Site Key para RECAPTCHA_SITE_KEY e a Secret para o backend.
-const RECAPTCHA_SITE_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'; // CHAVE DE TESTE — troque em produção
+const RECAPTCHA_SITE_KEY = '6LfsvEQuAAAAAPFK2YechBrT3CxOPX6cUuGclhA5'; // CHAVE DE TESTE — troque em produção
 let captchaOk = false;
 let currentUser = JSON.parse(localStorage.getItem('empregamatch_session')||'null');
 // O salt 'vagamatch:' é mantido de propósito: mudar quebraria o login local de quem já criou conta.
