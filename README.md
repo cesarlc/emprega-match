@@ -14,6 +14,10 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.3 — Botão de fechar invisível, de verdade (10/12/2026)
+- **Causa raiz:** o `✕` da v5.2 foi trocado pelo ícone Material `close`, mas o botão é `.btn.ghost`, que tem texto **branco** (certo no topo escuro) — e o cartão do modal é branco. O ícone estava lá, branco sobre branco, invisível. O mesmo valia para o “Fechar” da prévia do currículo. Agora, botões fantasma dentro de cartões (`.card` e `.modal-card`) usam a tinta escura.
+- **Atualização travada no navegador:** o aviso de “chave de teste” no reCAPTCHA vinha de um `auth.js` antigo em cache — o servidor já tinha a chave real. O service worker agora usa `clients.claim()` para a versão nova assumir as abas abertas na hora. Quem ainda vir a versão antiga, atualiza com **Ctrl+Shift+R** (ou fecha a aba e abre de novo).
+
 ## v5.2 — Modal de login limpo (10/12/2026)
 - **Mensagens removidas do modal:** saíram o parágrafo “Login local (neste aparelho). Senha com hash SHA-256…” e o texto de status do reCAPTCHA — eram informações de desenvolvedor, não do usuário. O aviso de chave de teste agora vai só para o console do navegador (`console.warn`). O feedback de ação (“Conta criada”, “Login feito”) continua.
 - **Ícone de fechar arrumado:** o botão usava o caractere `✕`, que virava um quadrado vazio em alguns navegadores. Agora usa o ícone Material `close`, igual ao resto do app, com `aria-label="Fechar"`.

@@ -28,6 +28,11 @@ h2 .material-symbols-rounded,h3 .material-symbols-rounded{font-size:22px;vertica
 .logo-img{width:36px;height:36px;border-radius:9px;display:block}
 /* Botões padronizados: todos com a mesma altura, para nenhum ficar desproporcional no topo */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;font-size:14px;line-height:1;white-space:nowrap}.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}.btn.big{min-height:44px;height:44px;padding:0 20px;font-size:15px}.btn.ghost{background:transparent;color:#fff;border-color:#334155}.btn.danger-ghost{color:var(--red)}
+/* O .btn.ghost é branco porque o topo é escuro — mas em cartões brancos o
+   texto branco some no fundo branco. Foi assim que o X de fechar o modal de
+   login ficou invisível: o botão estava lá, com a borda visível, e o ícone
+   branco sobre o cartão branco. Em cartões, o fantasma usa tinta escura. */
+.card .btn.ghost,.modal-card .btn.ghost{color:var(--ink);border-color:var(--line);background:#fff}
 .top-actions .btn{height:40px;min-height:40px}
 .tab{display:inline-flex;align-items:center;gap:6px;min-height:40px;height:40px;padding:0 14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.between{justify-content:space-between}

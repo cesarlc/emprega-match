@@ -49,6 +49,12 @@ test('reCAPTCHA: chave em um só lugar, modal limpo e fechar funciona', async ({
   // O botão de fechar usa ícone Material (close), não o caractere ✕ que
   // virava um quadrado vazio em alguns navegadores — e fecha o modal.
   await expect(page.locator('#closeAuth .material-symbols-rounded')).toHaveText('close');
+  // Regressão da v5.3: o .btn.ghost tem texto branco (certo no topo escuro),
+  // mas no cartão branco do modal o ícone branco sumia no fundo branco.
+  // A cor calculada tem que ser a tinta escura (--ink, #0f172a).
+  await expect(page.locator('#closeAuth')).toHaveCSS('color', 'rgb(15, 23, 42)');
+  const iconBox = await page.locator('#closeAuth .material-symbols-rounded').boundingBox();
+  expect(iconBox && iconBox.width > 0 && iconBox.height > 0).toBe(true);
   await page.click('#closeAuth');
   await expect(page.locator('#authModal')).toBeHidden();
 });

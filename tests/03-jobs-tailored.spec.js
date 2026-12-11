@@ -34,6 +34,9 @@ test('gerar currículo sob medida mostra nota ATS, resumo e carta', async ({ pag
   await page.locator('#jobsList .job button', { hasText: 'Gerar currículo sob medida' }).first().click();
   await expect(page.locator('#tailoredCount')).toHaveText('1');
   await expect(page.locator('#previewTitle')).toContainText('Currículo sob medida');
+  // Regressão da v5.3: o "Fechar" da prévia é .btn.ghost (texto branco, certo
+  // no topo escuro) dentro de um cartão branco — o texto sumia no fundo.
+  await expect(page.locator('#closePreview')).toHaveCSS('color', 'rgb(15, 23, 42)');
   await expect(page.locator('#previewMeta')).toContainText('Nota ATS');
   await expect(page.locator('#previewBody')).toContainText('Ana Teste');
   await expect(page.locator('#coverLetter')).not.toBeEmpty();
