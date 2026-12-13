@@ -11,7 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Package enxuto para o app Node (sem Playwright e sem lockfile velho)
       - name: Preparar package.json do backend
         run: |
           cat > package.json <<'JSON'
@@ -27,32 +26,34 @@ jobs:
           JSON
           rm -f package-lock.json
 
-      # Front e back juntos na pasta do app (public_html), usando a conta
-      # FTP que já existe. .htaccess NUNCA entra: é o roteamento da
-      # Hostinger para o app Node.
-      - name: Deploy front + back (public_html)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: ./
-          server-dir: /
-          exclude: |
-            .git/**
-            .github/**
-            node_modules/**
-            tests/**
-            test-results/**
-            playwright-report/**
-            extension/**
-            server/**
-            **/*.md
-            **/*.zip
-            playwright.config.js
-            .htaccess
-            .gitignore
-            exemplo-curriculo.txt
-            exemplo-vaga.txt
+      - name: Deploy front + back via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          lftp -e "
+            set ftp:ssl-allow yes;
+            set ssl:verify-certificate no;
+            set net:max-retries 3;
+            set net:timeout 30;
+            mirror -R --verbose --parallel=2 \
+              --exclude-glob .git/* \
+              --exclude-glob .github/* \
+              --exclude-glob node_modules/* \
+              --exclude-glob tests/* \
+              --exclude-glob test-results/* \
+              --exclude-glob playwright-report/* \
+              --exclude-glob extension/* \
+              --exclude-glob server/* \
+              --exclude-glob *.md \
+              --exclude-glob *.zip \
+              --exclude playwright.config.js \
+              --exclude .htaccess \
+              --exclude .gitignore \
+              --exclude exemplo-curriculo.txt \
+              --exclude exemplo-vaga.txt \
+              ./ /;
+            bye
+          " -u "$FTP_USERNAME","$FTP_PASSWORD" "ftp://$FTP_SERVER"
