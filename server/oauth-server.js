@@ -18,11 +18,18 @@ const RECAPTCHA_SECRET = process.env.RECAPTCHA_SECRET || '';
 const REDIRECT_URI = process.env.REDIRECT_URI || `http://localhost:3001/auth/linkedin/callback`;
 const FRONTEND = process.env.FRONTEND_URL || '';
 
-// Pasta do PWA: a pasta-pai de server/ (onde está index.html).
-// Se por algum motivo index.html não estiver lá, usa a própria pasta server/.
-const STATIC_ROOT = fs.existsSync(path.join(__dirname, '..', 'index.html'))
-  ? path.join(__dirname, '..')
-  : __dirname;
+// Pasta do PWA: procura index.html na pasta-pai (layout do repo: server/),
+// na própria pasta, e no public_html da Hostinger — lá o app Node roda em
+// hbuilds/versions/<id>/nodejs, separado do public_html onde o deploy FTP
+// coloca o site. Sem isso, a página inicial respondia 404 (13/12/2026).
+const STATIC_CANDIDATES = [
+  path.join(__dirname, '..'),
+  __dirname,
+  path.join(__dirname, '..', '..', '..', '..', 'public_html'),
+  path.join(__dirname, '..', '..', '..', 'public_html'),
+  path.join(__dirname, '..', '..', 'public_html'),
+];
+const STATIC_ROOT = STATIC_CANDIDATES.find(p => fs.existsSync(path.join(p, 'index.html'))) || __dirname;
 
 // Serve o PWA estático. sw.js e manifest.json nunca ficam em cache,
 // para a nova versão chegar aos usuários.
@@ -34,8 +41,10 @@ app.use(express.static(STATIC_ROOT, {
   }
 }));
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(STATIC_ROOT, 'index.html'));
+app.get('/', (req, res, next) => {
+  const indexFile = path.join(STATIC_ROOT, 'index.html');
+  if (!fs.existsSync(indexFile)) return next();
+  res.sendFile(indexFile);
 });
 
 app.get('/auth/linkedin', (req, res) => {
