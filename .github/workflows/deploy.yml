@@ -1,4 +1,4 @@
-name: Deploy EmpregaMatch (front + back no mesmo app Node)
+name: Deploy EmpregaMatch (front + back no mesmo lugar)
 
 on:
   push:
@@ -27,19 +27,19 @@ jobs:
           JSON
           rm -f package-lock.json
 
-      # Front e back juntos: o app Node serve o site e as rotas /auth e /api.
-      # A conta FTP_NODE_* aponta para hbuilds/last-source (raiz = pasta do app).
-      # .htaccess NUNCA entra: é o roteamento da Hostinger para o app Node.
-      - name: Deploy app Node (front + back)
+      # Front e back juntos na pasta do app (public_html), usando a conta
+      # FTP que já existe. .htaccess NUNCA entra: é o roteamento da
+      # Hostinger para o app Node.
+      - name: Deploy front + back (public_html)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
-          server: ${{ secrets.FTP_NODE_SERVER }}
-          username: ${{ secrets.FTP_NODE_USERNAME }}
-          password: ${{ secrets.FTP_NODE_PASSWORD }}
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp
           port: 21
           local-dir: ./
-          server-dir: /
+          server-dir: /public_html/
           exclude: |
             .git/**
             .github/**
