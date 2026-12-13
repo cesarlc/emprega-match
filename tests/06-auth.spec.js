@@ -60,6 +60,36 @@ test('reCAPTCHA: chave em um só lugar, modal limpo e fechar funciona', async ({
   await expect(page.locator('#authModal')).toBeHidden();
 });
 
+test('login com LinkedIn: botão no modal, orientação sem backend e retorno cria sessão', async ({ page }) => {
+  await page.route('**/recaptcha/**', (route) => route.abort());
+  await gotoApp(page);
+  await page.click('#authBtn');
+  await expect(page.locator('#authModal')).toBeVisible();
+  // Botão "Continuar com LinkedIn" no topo do modal, com logo SVG embutido
+  // (não depende da fonte de ícones, como o X de fechar da v5.4).
+  const btn = page.locator('#linkedinLoginBtn');
+  await expect(btn).toBeVisible();
+  await expect(btn).toContainText('Continuar com LinkedIn');
+  await expect(btn.locator('svg')).toBeVisible();
+  // Sem backend configurado (o servidor de teste é estático): clicar mostra
+  // a orientação e NÃO sai da página nem finge que logou.
+  await btn.click();
+  await expect(page.locator('#authStatus')).toContainText('Contas conectadas');
+  await expect(page.locator('#authModal')).toBeVisible();
+  expect(page.url()).toContain('/index.html');
+  // Retorno do backend depois do login no site oficial do LinkedIn:
+  // cria a sessão local, marca a conta como conectada e limpa a URL.
+  await page.goto('/index.html?linkedin=connected&name=Ana%20Teste&email=ana.teste%40email.com');
+  await expect(page.locator('#authBtn')).toContainText('Sair');
+  await expect(page.locator('#authBtn')).toContainText('Ana Teste');
+  const session = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_session')));
+  expect(session.provider).toBe('linkedin');
+  expect(session.email).toBe('ana.teste@email.com');
+  const acc = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_accounts')));
+  expect(acc.linkedin.mode).toBe('OAuth');
+  expect(page.url()).not.toContain('linkedin=connected');
+});
+
 test('senha errada não entra', async ({ page }) => {
   await page.route('**/recaptcha/**', (route) => route.abort());
   await gotoApp(page);

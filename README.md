@@ -14,6 +14,12 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.6 — Login com LinkedIn no modal (13/12/2026)
+- **Botão “Continuar com LinkedIn” no topo do modal de login**, com o logo em SVG embutido (não depende da fonte de ícones) e divisor “ou” antes do e-mail/senha. Traduzido nos 12 idiomas.
+- **Fluxo real (OAuth oficial):** o clique vai para o backend (`GET /auth/linkedin` em `server/oauth-server.js`), que redireciona para o LinkedIn; o callback troca o código por token com o `client_secret` guardado só no servidor, busca nome e e-mail no userinfo (escopos `openid profile email`) e devolve o usuário ao app já logado — o topo mostra o nome, a conta fica marcada como conectada e nome/e-mail preenchem o perfil se estiverem vazios (nunca sobrescrevem o que já foi preenchido). A senha do LinkedIn é digitada só no site oficial do LinkedIn.
+- **Sem backend, sem fingimento:** na hospedagem estática (sem backend configurado), clicar no botão mostra a orientação para configurar na aba Contas conectadas, em vez de cair num 404 ou fingir login. Para funcionar em produção: app criado no LinkedIn Developers com a URL de redirecionamento `https://SEU-BACKEND/auth/linkedin/callback`, `LINKEDIN_CLIENT_ID`/`LINKEDIN_CLIENT_SECRET` no `server/.env` (nunca no front nem no GitHub) e o backend Node rodando (VPS/hospedagem Node), com a URL dele salva na aba Contas conectadas.
+- **Teste novo** em `tests/06-auth.spec.js`: botão visível com SVG, orientação sem backend sem sair da página, e retorno `?linkedin=connected` criando a sessão.
+
 ## v5.5 — Auditoria da madrugada: layout mobile, backend e testes (11/12/2026)
 Auditoria completa enquanto o Cesar dormia: suíte Playwright, layout em 390px e 1280px, backend e fluxos (busca, currículo, lote, login, i18n). APIs Arbeitnow, Remotive e ipwho.is respondendo.
 - **Layout mobile (390px) — botões estouravam a tela:** o `.btn` tinha `white-space:nowrap` e altura fixa, então rótulos longos saíam do cartão — “Preencher automaticamente com o texto colado” (perfil) e os botões do lote (vagas). Em telas até 800px o texto do botão agora pode quebrar em duas linhas, mantendo 40px de altura mínima.

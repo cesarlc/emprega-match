@@ -33,6 +33,12 @@ h2 .material-symbols-rounded,h3 .material-symbols-rounded{font-size:22px;vertica
    login ficou invisível: o botão estava lá, com a borda visível, e o ícone
    branco sobre o cartão branco. Em cartões, o fantasma usa tinta escura. */
 .card .btn.ghost,.modal-card .btn.ghost{color:var(--ink);border-color:var(--line);background:#fff}
+/* Botão "Continuar com LinkedIn" do modal de login: azul oficial do LinkedIn,
+   largura total do cartão. O logo é SVG embutido (não depende da fonte). */
+.btn.linkedin{background:#0a66c2;color:#fff;border-color:#0a66c2;width:100%;margin-top:12px}
+.btn.linkedin:hover{background:#0958a6;border-color:#0958a6}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:var(--muted);font-size:13px}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;border-top:1px solid var(--line)}
 .top-actions .btn{height:40px;min-height:40px}
 .tab{display:inline-flex;align-items:center;gap:6px;min-height:40px;height:40px;padding:0 14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.between{justify-content:space-between}

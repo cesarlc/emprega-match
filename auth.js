@@ -74,8 +74,11 @@ function updateAuthUI(){
   // textContent escapa o <span> e mostra o código na tela, como estava quebrado.
   const tr=k=>(typeof t==='function'?t(k):k);
   if(currentUser){
-    if(btn){ btn.innerHTML='<span class="material-symbols-rounded">logout</span> '; btn.appendChild(document.createTextNode(tr('logoutBtn')+' ('+currentUser.email+')')); }
-    if(label) label.textContent=tr('loggedAs')+' '+currentUser.email;
+    // Login local mostra o e-mail; login com LinkedIn mostra o nome (quando
+    // o backend devolve) — nunca injeta nome/e-mail como HTML.
+    const who=currentUser.name||currentUser.email;
+    if(btn){ btn.innerHTML='<span class="material-symbols-rounded">logout</span> '; btn.appendChild(document.createTextNode(tr('logoutBtn')+' ('+who+')')); }
+    if(label) label.textContent=tr('loggedAs')+' '+who;
   }
   else { if(btn) btn.innerHTML='<span class="material-symbols-rounded">lock</span> '+tr('authLogin'); if(label) label.textContent=tr('guestLabel'); }
   if(typeof renderCentral==='function') renderCentral();
@@ -120,4 +123,74 @@ window.requireCaptchaForApply=function(){
   if(confirm('Para se candidatar, confirme o reCAPTCHA na tela de login.\n\nAbrir login agora?')){ document.getElementById('authModal').hidden=false; renderCaptcha(); }
   return false;
 };
+// ---------------------------------------------------------------------------
+// Login com LinkedIn (OAuth oficial — "Sign In with LinkedIn").
+// O clique leva ao backend (server/oauth-server.js), que redireciona para o
+// LinkedIn, recebe o código de volta e troca por token usando o
+// client_secret guardado SÓ no servidor. A senha do LinkedIn é digitada
+// apenas no site oficial do LinkedIn — nunca aqui.
+// Sem backend configurado (hospedagem estática), o botão explica o que falta
+// em vez de cair num 404 ou fingir que logou.
+// ---------------------------------------------------------------------------
+function oauthBackendUrl(){
+  try{ return (JSON.parse(localStorage.getItem('empregamatch_oauth')||'{}').backend||'').trim().replace(/\/$/,''); }
+  catch(e){ return ''; }
+}
+async function loginWithLinkedIn(){
+  const backend=oauthBackendUrl();
+  if(backend){ location.href=backend+'/auth/linkedin'; return; }
+  // Sem URL configurada: se o próprio site é servido pelo backend Node,
+  // /auth/linkedin existe na mesma origem e responde com redirect para o
+  // LinkedIn. Na hospedagem estática ele não existe (404 ou a própria
+  // página) — aí mostramos a orientação.
+  try{
+    const r=await fetch('/auth/linkedin',{redirect:'manual'});
+    if(r.type==='opaqueredirect' || (r.status>=300 && r.status<400)){ location.href='/auth/linkedin'; return; }
+  }catch(e){ /* sem backend na mesma origem — segue para a orientação */ }
+  const status=document.getElementById('authStatus');
+  if(!status) return;
+  const tr=k=>(typeof t==='function'?t(k):k);
+  status.textContent=tr('linkedinNeedsBackend')+' ';
+  const go=document.createElement('button');
+  go.type='button'; go.className='btn'; go.textContent=tr('tabContas');
+  go.addEventListener('click',()=>{
+    document.getElementById('authModal').hidden=true;
+    const tab=document.querySelector('[data-tab="contas"]'); if(tab) tab.click();
+  });
+  status.appendChild(go);
+}
+document.getElementById('linkedinLoginBtn')?.addEventListener('click',loginWithLinkedIn);
+// Retorno do backend depois do login no LinkedIn:
+// /index.html?linkedin=connected&name=...&email=...
+// Cria a sessão local (o topo passa a mostrar quem entrou), marca a conta
+// como conectada e preenche nome/e-mail do perfil só se estiverem vazios —
+// nunca sobrescreve o que o usuário já preencheu.
+(function handleLinkedInReturn(){
+  const p=new URLSearchParams(location.search);
+  if(p.get('linkedin')!=='connected') return;
+  const name=(p.get('name')||'').trim();
+  const email=(p.get('email')||'').trim().toLowerCase();
+  currentUser={email:email||'linkedin', name, provider:'linkedin', at:new Date().toISOString()};
+  localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
+  try{
+    const acc=JSON.parse(localStorage.getItem('empregamatch_accounts')||'{}');
+    acc.linkedin={mode:'OAuth', at:new Date().toLocaleString('pt-BR')};
+    localStorage.setItem('empregamatch_accounts', JSON.stringify(acc));
+    if(typeof accounts!=='undefined') accounts.linkedin=acc.linkedin;
+    if(typeof renderAccounts==='function') renderAccounts();
+  }catch(e){ /* sessão já criada — o resto é cosmético */ }
+  try{
+    const prof=JSON.parse(localStorage.getItem('empregamatch_profile')||'null');
+    if(prof && ((!prof.name && name) || (!prof.email && email))){
+      if(!prof.name && name) prof.name=name;
+      if(!prof.email && email) prof.email=email;
+      localStorage.setItem('empregamatch_profile', JSON.stringify(prof));
+      if(typeof fillProfileForm==='function') fillProfileForm(prof);
+    }
+  }catch(e){ /* perfil intacto */ }
+  history.replaceState({},'',location.pathname);
+  const status=document.getElementById('authStatus');
+  if(status) status.textContent=(typeof t==='function'?t('linkedinConnected'):'Login com LinkedIn feito. Bem-vindo(a)!');
+  updateAuthUI();
+})();
 updateAuthUI();

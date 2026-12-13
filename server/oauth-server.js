@@ -40,7 +40,7 @@ app.get('/', (req, res) => {
 
 app.get('/auth/linkedin', (req, res) => {
   if (!CLIENT_ID) return res.status(500).send('Configure LINKEDIN_CLIENT_ID no servidor.');
-  const url = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${encodeURIComponent(CLIENT_ID)}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=openid%20profile%20email`;
+  const url = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${encodeURIComponent(CLIENT_ID)}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=openid%20profile%20email&state=linkedin`;
   res.redirect(url);
 });
 app.get('/auth/linkedin/callback', async (req, res) => {
@@ -58,10 +58,20 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   }
   const data = await r.json();
   if (!data.access_token) return res.status(400).json(data);
+  // Busca nome e e-mail do usuário (escopos openid/profile/email) para o
+  // front mostrar quem entrou e preencher o perfil. Se o userinfo falhar,
+  // o login segue só com a flag de sucesso — nunca derruba o processo.
   // TODO produção: salve o token com criptografia, associe ao usuário logado, NÃO devolva o token puro ao front.
-  // Aqui, para demo local, redireciona com flag de sucesso (o PWA marca como conectado).
+  let info = {};
+  try {
+    const ur = await fetch('https://api.linkedin.com/v2/userinfo', { headers: { Authorization: 'Bearer ' + data.access_token } });
+    if (ur.ok) info = await ur.json();
+  } catch (e) { /* sem userinfo — segue só com a flag */ }
+  const qs = new URLSearchParams({ linkedin: 'connected' });
+  if (info.name) qs.set('name', info.name);
+  if (info.email) qs.set('email', info.email);
   const frontend = FRONTEND || '';
-  res.redirect(`${frontend}/index.html?linkedin=connected`);
+  res.redirect(`${frontend}/index.html?${qs.toString()}`);
 });
 app.get('/health', (req, res) => res.json({ ok: true }));
 
