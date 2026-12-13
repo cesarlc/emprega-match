@@ -79,15 +79,38 @@ test('login com LinkedIn: botão no modal, orientação sem backend e retorno cr
   expect(page.url()).toContain('/index.html');
   // Retorno do backend depois do login no site oficial do LinkedIn:
   // cria a sessão local, marca a conta como conectada e limpa a URL.
-  await page.goto('/index.html?linkedin=connected&name=Ana%20Teste&email=ana.teste%40email.com');
+  await page.goto('/index.html?linkedin=connected&name=Ana%20Teste&email=ana.teste%40email.com&picture=' + encodeURIComponent('http://localhost:4173/icons/icon.svg') + '&locale=pt_BR');
   await expect(page.locator('#authBtn')).toContainText('Sair');
   await expect(page.locator('#authBtn')).toContainText('Ana Teste');
   const session = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_session')));
   expect(session.provider).toBe('linkedin');
   expect(session.email).toBe('ana.teste@email.com');
+  expect(session.photo).toBe('http://localhost:4173/icons/icon.svg');
+  // Os dados do LinkedIn preenchem o perfil (criado na hora, se não existia):
+  // nome, e-mail e foto — e a foto aparece no cartão do perfil.
+  const prof = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_profile')));
+  expect(prof.name).toBe('Ana Teste');
+  expect(prof.email).toBe('ana.teste@email.com');
+  expect(prof.photo).toBe('http://localhost:4173/icons/icon.svg');
+  await expect(page.locator('#fName')).toHaveValue('Ana Teste');
+  await page.click('.tab[data-tab="perfil"]'); // a foto fica na aba Perfil
+  await expect(page.locator('#profileAvatar')).toBeVisible();
+  await expect(page.locator('#authBtn img.avatar-top')).toHaveCount(1);
   const acc = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_accounts')));
   expect(acc.linkedin.mode).toBe('OAuth');
   expect(page.url()).not.toContain('linkedin=connected');
+});
+
+test('login com LinkedIn não sobrescreve nome já preenchido no perfil', async ({ page }) => {
+  await page.route('**/recaptcha/**', (route) => route.abort());
+  await gotoApp(page);
+  await page.evaluate(() => localStorage.setItem('empregamatch_profile', JSON.stringify({ name: 'Nome Digitado', email: '', title: 'Dev' })));
+  await page.goto('/index.html?linkedin=connected&name=Nome%20Do%20LinkedIn&email=ana%40email.com&picture=https%3A%2F%2Fmedia.licdn.com%2Fana.jpg');
+  const prof = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_profile')));
+  expect(prof.name).toBe('Nome Digitado'); // o que o usuário digitou fica
+  expect(prof.email).toBe('ana@email.com'); // campo vazio é preenchido
+  expect(prof.photo).toBe('https://media.licdn.com/ana.jpg'); // foto sempre atualiza
+  expect(prof.title).toBe('Dev'); // resto do perfil intacto
 });
 
 test('senha errada não entra', async ({ page }) => {

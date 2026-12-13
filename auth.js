@@ -77,7 +77,7 @@ function updateAuthUI(){
     // Login local mostra o e-mail; login com LinkedIn mostra o nome (quando
     // o backend devolve) — nunca injeta nome/e-mail como HTML.
     const who=currentUser.name||currentUser.email;
-    if(btn){ btn.innerHTML='<span class="material-symbols-rounded">logout</span> '; btn.appendChild(document.createTextNode(tr('logoutBtn')+' ('+who+')')); }
+    if(btn){ btn.innerHTML=''; if(currentUser.photo){ const img=document.createElement('img'); img.src=currentUser.photo; img.alt=''; img.className='avatar-top'; img.onerror=()=>{ img.remove(); }; btn.appendChild(img); } else { btn.innerHTML='<span class="material-symbols-rounded">logout</span> '; } btn.appendChild(document.createTextNode(tr('logoutBtn')+' ('+who+')')); }
     if(label) label.textContent=tr('loggedAs')+' '+who;
   }
   else { if(btn) btn.innerHTML='<span class="material-symbols-rounded">lock</span> '+tr('authLogin'); if(label) label.textContent=tr('guestLabel'); }
@@ -170,7 +170,9 @@ document.getElementById('linkedinLoginBtn')?.addEventListener('click',loginWithL
   if(p.get('linkedin')!=='connected') return;
   const name=(p.get('name')||'').trim();
   const email=(p.get('email')||'').trim().toLowerCase();
-  currentUser={email:email||'linkedin', name, provider:'linkedin', at:new Date().toISOString()};
+  const picture=(p.get('picture')||'').trim();
+  const locale=(p.get('locale')||'').trim();
+  currentUser={email:email||'linkedin', name, photo:picture, provider:'linkedin', at:new Date().toISOString()};
   localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
   try{
     const acc=JSON.parse(localStorage.getItem('empregamatch_accounts')||'{}');
@@ -179,18 +181,32 @@ document.getElementById('linkedinLoginBtn')?.addEventListener('click',loginWithL
     if(typeof accounts!=='undefined') accounts.linkedin=acc.linkedin;
     if(typeof renderAccounts==='function') renderAccounts();
   }catch(e){ /* sessão já criada — o resto é cosmético */ }
+  // Puxa os dados do LinkedIn para o perfil: nome, e-mail e foto.
+  // Nome/e-mail que o usuário já digitou NÃO são sobrescritos; a foto é
+  // sempre atualizada. Se ainda não existe perfil, cria um com esses dados.
+  // (O LinkedIn só libera nome/e-mail/foto/idioma para apps comuns —
+  // título, experiências e habilidades vêm do PDF exportado do LinkedIn.)
+  let filled=false;
   try{
-    const prof=JSON.parse(localStorage.getItem('empregamatch_profile')||'null');
-    if(prof && ((!prof.name && name) || (!prof.email && email))){
-      if(!prof.name && name) prof.name=name;
-      if(!prof.email && email) prof.email=email;
+    const prof=JSON.parse(localStorage.getItem('empregamatch_profile')||'null')||{};
+    if(!prof.name && name){ prof.name=name; filled=true; }
+    if(!prof.email && email){ prof.email=email; filled=true; }
+    if(picture && prof.photo!==picture){ prof.photo=picture; filled=true; }
+    if(filled){
       localStorage.setItem('empregamatch_profile', JSON.stringify(prof));
+      if(typeof profile!=='undefined') profile=prof;
       if(typeof fillProfileForm==='function') fillProfileForm(prof);
     }
   }catch(e){ /* perfil intacto */ }
+  // O idioma do LinkedIn vira o idioma da interface, se o usuário nunca escolheu.
+  try{
+    const lang=locale.split(/[-_]/)[0].toLowerCase();
+    const supported=['pt','en','es','fr','de','it','nl','pl','ru','ja','zh','ar'];
+    if(lang && supported.includes(lang) && !localStorage.getItem('empregamatch_lang') && typeof window.setLanguage==='function') window.setLanguage(lang);
+  }catch(e){ /* idioma atual mantido */ }
   history.replaceState({},'',location.pathname);
   const status=document.getElementById('authStatus');
-  if(status) status.textContent=(typeof t==='function'?t('linkedinConnected'):'Login com LinkedIn feito. Bem-vindo(a)!');
+  if(status) status.textContent=(typeof t==='function'?t(filled?'linkedinProfileFilled':'linkedinConnected'):'Login com LinkedIn feito. Bem-vindo(a)!');
   updateAuthUI();
 })();
 updateAuthUI();

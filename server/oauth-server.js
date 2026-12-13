@@ -70,6 +70,8 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   const qs = new URLSearchParams({ linkedin: 'connected' });
   if (info.name) qs.set('name', info.name);
   if (info.email) qs.set('email', info.email);
+  if (info.picture) qs.set('picture', info.picture);
+  if (info.locale) qs.set('locale', typeof info.locale === 'string' ? info.locale : (info.locale.language || ''));
   const frontend = FRONTEND || '';
   res.redirect(`${frontend}/index.html?${qs.toString()}`);
 });

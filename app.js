@@ -126,9 +126,10 @@ function fillProfileForm(p){
   $('#fLocation').value=p.location||''; $('#fSummary').value=p.summary||''; $('#fExperience').value=(p.experience||[]).join('\n');
   $('#fSkills').value=(p.skills||[]).join(', '); $('#fEducation').value=p.education||''; $('#fLinks').value=p.links||'';
   $('#resumeText').value=p.rawText||''; $('#linkedinUrl').value=p.linkedin||'';
+  const av=$('#profileAvatar'); if(av){ av.onerror=()=>{ av.hidden=true; }; if(p.photo){ av.src=p.photo; av.hidden=false; } else { av.hidden=true; av.removeAttribute('src'); } }
 }
 function readProfileForm(){
-  return { name:$('#fName').value.trim(), title:$('#fTitle').value.trim(), email:$('#fEmail').value.trim(), phone:$('#fPhone').value.trim(), location:$('#fLocation').value.trim(), summary:$('#fSummary').value.trim(), experience:$('#fExperience').value.split('\n').map(s=>s.trim()).filter(Boolean), skills:$('#fSkills').value.split(',').map(s=>s.trim()).filter(Boolean), education:$('#fEducation').value.trim(), links:$('#fLinks').value.trim(), rawText:$('#resumeText').value.trim(), linkedin:$('#linkedinUrl').value.trim(), updatedAt:new Date().toISOString() };
+  return { name:$('#fName').value.trim(), title:$('#fTitle').value.trim(), email:$('#fEmail').value.trim(), phone:$('#fPhone').value.trim(), location:$('#fLocation').value.trim(), summary:$('#fSummary').value.trim(), experience:$('#fExperience').value.split('\n').map(s=>s.trim()).filter(Boolean), skills:$('#fSkills').value.split(',').map(s=>s.trim()).filter(Boolean), education:$('#fEducation').value.trim(), links:$('#fLinks').value.trim(), rawText:$('#resumeText').value.trim(), linkedin:$('#linkedinUrl').value.trim(), photo:(profile&&profile.photo)||'', updatedAt:new Date().toISOString() };
 }
 $('#saveProfileBtn').addEventListener('click',()=>{
   profile=readProfileForm(); store.set('empregamatch_profile',profile);
@@ -144,7 +145,7 @@ $('#loadSampleBtn').addEventListener('click',()=>{
 // PDF — pdf.js via CDN
 // pdf.js é local (lib/) — o PWA é offline-first e não pode depender de CDN
 // para ler o currículo em PDF. Antes vinha do cdnjs e falhava offline.
-if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.6.1'; }
+if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.7.0'; }
 async function extractPdf(file){
   $('#pdfStatus').textContent='Lendo PDF...';
   try{

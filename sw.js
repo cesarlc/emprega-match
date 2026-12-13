@@ -4,13 +4,13 @@
 // na URL, cada deploy busca arquivos novos. Ao subir uma versão, atualize o
 // ?v= aqui, no index.html e no workerSrc do pdf.js (app.js) — o teste em
 // tests/08-pwa-a11y.spec.js confere que estão em sincronia.
-const CACHE='empregamatch-v5.6.1';
-const ASSETS=['./','./index.html','./styles.css?v=5.6.1','./app.js?v=5.6.1','./autofill.js?v=5.6.1','./batch.js?v=5.6.1','./tracking.js?v=5.6.1','./accounts.js?v=5.6.1','./auth.js?v=5.6.1','./i18n.js?v=5.6.1','./lib/pdf.min.js?v=5.6.1','./lib/pdf.worker.min.js?v=5.6.1','./manifest.json','./icons/icon.svg','./icons/logo-empregamatch-512.png'];
+const CACHE='empregamatch-v5.7.0';
+const ASSETS=['./','./index.html','./styles.css?v=5.7.0','./app.js?v=5.7.0','./autofill.js?v=5.7.0','./batch.js?v=5.7.0','./tracking.js?v=5.7.0','./accounts.js?v=5.7.0','./auth.js?v=5.7.0','./i18n.js?v=5.7.0','./lib/pdf.min.js?v=5.7.0','./lib/pdf.worker.min.js?v=5.7.0','./manifest.json','./icons/icon.svg','./icons/logo-empregamatch-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))) .then(()=>self.clients.claim()))});
 // clients.claim(): sem ele, a aba já aberta continuava sob o service worker
 // antigo (com os arquivos antigos em cache) mesmo depois do deploy novo.
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET') return;
-  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const copy=res.clone(); if(res.ok && e.request.url.startsWith(self.location.origin)) caches.open(CACHE).then(c=>c.put(e.request,copy)); return res;}).catch(()=>caches.match('./index.html'))));
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const copy=res.clone(); if(res.ok && e.request.url.startsWith(self.location.origin)) caches.open(CACHE).then(c=>c.put(e.request,copy)); return res;}).catch(err=>{ if(e.request.mode==='navigate') return caches.match('./index.html'); throw err; })));
 });

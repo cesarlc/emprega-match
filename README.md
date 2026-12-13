@@ -14,6 +14,12 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.7.0 — Login com LinkedIn preenche o perfil (13/12/2026)
+- Ao entrar com o LinkedIn, o sistema puxa **nome, e-mail, foto e idioma** (userinfo OpenID Connect) e preenche o perfil automaticamente — criando o perfil se ainda não existir. Nome/e-mail já digitados pelo usuário **não** são sobrescritos; a foto é sempre atualizada e aparece no topo e no cartão do perfil. O idioma do LinkedIn vira o idioma da interface se o usuário nunca escolheu um.
+- **Limite do LinkedIn:** apps comuns só recebem nome/e-mail/foto/idioma. Título, experiências e habilidades não são liberados pela API — para isso continua valendo importar o PDF exportado do LinkedIn na aba Perfil.
+- Service worker: o fallback para `index.html` agora vale só para navegação; imagem externa que falha (ex.: foto do LinkedIn) não recebe HTML no lugar.
+- Para os dados chegarem em produção, o `server/oauth-server.js` da hospedagem precisa ser esta versão (o backend antigo só devolvia a flag de login, sem nome/e-mail/foto).
+
 ## v5.6.1 — URLs versionadas contra o cache do CDN (13/12/2026)
 - **O CDN serviu arquivo antigo depois do deploy:** a v5.6 subiu e o `index.html` novo chegou (botão do LinkedIn visível), mas o CDN da Hostinger (hcdn, `max-age` de 7 dias) continuou servindo o `auth.js` antigo — o botão aparecia e o clique não fazia nada. Confirmado comparando o arquivo no ar (6.017 bytes, versão antiga) com a origem (12.113 bytes, versão nova).
 - **Correção:** CSS e JS locais agora são referenciados com `?v=<versão>` no `index.html`, no `ASSETS` do service worker e no `workerSrc` do pdf.js. Cada deploy usa URLs novas, então CDN e navegador buscam os arquivos novos na hora. Teste de regressão em `tests/08-pwa-a11y.spec.js` confere o versionamento e a sincronia com o service worker. Ao subir uma versão nova, atualize o `?v=` nos três lugares.

@@ -68,3 +68,7 @@ code{overflow-wrap:anywhere}
 @media print{body *{visibility:hidden}.resume,.resume *{visibility:visible}.resume{position:absolute;inset:0;border:none}}
 
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:50;padding:16px}.modal[hidden]{display:none}.modal-card{background:#fff;border-radius:14px;padding:20px;max-width:520px;width:100%;max-height:90vh;overflow:auto}.cookie-banner{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;background:#0f172a;color:#fff;border-radius:14px;padding:14px 16px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.cookie-banner[hidden]{display:none}.cookie-banner a{color:#5eead4}
+
+/* Foto do LinkedIn: avatar redondo no topo e no cartão do perfil */
+.avatar-top{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:4px}
+.avatar-profile{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin:4px 0 10px;border:2px solid var(--line)}
