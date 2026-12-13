@@ -1,4 +1,4 @@
-name: Deploy EmpregaMatch (site + backend espelhados)
+name: Deploy EmpregaMatch (front + back no mesmo app Node)
 
 on:
   push:
@@ -10,38 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      # 1) Site estático no public_html (sem arquivos do servidor)
-      - name: Deploy site (public_html)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftp
-          port: 21
-          local-dir: ./
-          server-dir: /public_html/
-          exclude: |
-            .htaccess
-            .gitignore
-            .git/**
-            .github/**
-            node_modules/**
-            tests/**
-            test-results/**
-            playwright-report/**
-            extension/**
-            server/**
-            **/*.md
-            **/*.zip
-            playwright.config.js
-            oauth-server.js
-            package.json
-            package-lock.json
-            .env.example
-            exemplo-curriculo.txt
-            exemplo-vaga.txt
 
       # Package enxuto para o app Node (sem Playwright e sem lockfile velho)
       - name: Preparar package.json do backend
@@ -59,8 +27,10 @@ jobs:
           JSON
           rm -f package-lock.json
 
-      # 2) App Node na pasta last-source (conta FTP própria apontando pra ela)
-      - name: Deploy backend (last-source)
+      # Front e back juntos: o app Node serve o site e as rotas /auth e /api.
+      # A conta FTP_NODE_* aponta para hbuilds/last-source (raiz = pasta do app).
+      # .htaccess NUNCA entra: é o roteamento da Hostinger para o app Node.
+      - name: Deploy app Node (front + back)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
           server: ${{ secrets.FTP_NODE_SERVER }}
@@ -71,8 +41,6 @@ jobs:
           local-dir: ./
           server-dir: /
           exclude: |
-            .htaccess
-            .gitignore
             .git/**
             .github/**
             node_modules/**
@@ -84,5 +52,7 @@ jobs:
             **/*.md
             **/*.zip
             playwright.config.js
+            .htaccess
+            .gitignore
             exemplo-curriculo.txt
             exemplo-vaga.txt
