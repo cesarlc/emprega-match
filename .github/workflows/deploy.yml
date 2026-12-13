@@ -1,13 +1,4 @@
-# VagaMatch — Deploy automático para a Hostinger via FTP/FTPS
-# A cada push na branch main, o GitHub Actions envia os arquivos
-# atualizados para o public_html da Hostinger, sem usar a
-# integração Git do hPanel.
-# Segredos necessários no GitHub (Settings > Secrets and variables > Actions):
-#   FTP_SERVER   — IP do servidor FTP da Hostinger (só números, sem ftp://)
-#   FTP_USERNAME — usuário FTP da Hostinger
-#   FTP_PASSWORD — senha FTP da Hostinger
-# Sem os 3 segredos, o deploy falha — configure-os antes do primeiro push.
-name: Deploy to Hostinger
+name: Deploy EmpregaMatch (site + backend espelhados)
 
 on:
   push:
@@ -18,21 +9,68 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Deploy to Hostinger via FTP
+      # Descobre a estrutura do FTP (aparece no log da Action).
+      # Serve para confirmar os caminhos de public_html e last-source.
+      - name: Listar raiz do FTP
+        continue-on-error: true
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          curl -s --ftp-pasv "ftp://$FTP_SERVER/" --user "$FTP_USERNAME:$FTP_PASSWORD" || true
+          echo "--- domains ---"
+          curl -s --ftp-pasv "ftp://$FTP_SERVER/domains/" --user "$FTP_USERNAME:$FTP_PASSWORD" || true
+          echo "--- hbuilds ---"
+          curl -s --ftp-pasv "ftp://$FTP_SERVER/domains/emprega-match.nextstageflow.tech/hbuilds/" --user "$FTP_USERNAME:$FTP_PASSWORD" || true
+
+      # 1) Site estático (como já era)
+      - name: Deploy site (public_html)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           port: 21
           local-dir: ./
           server-dir: /public_html/
-          dangerous-clean-slate: false
           exclude: |
             **/.git*
             **/.github/**
+            **/node_modules/**
+            **/tests/**
+            **/test-results/**
+            **/playwright-report/**
+            **/extension/**
             **/server/**
+            **/*.md
+            **/*.zip
+            playwright.config.js
+
+      # 2) App Node (last-source) — espelho do mesmo código.
+      # Se o log do passo de listagem mostrar outro caminho, ajuste server-dir.
+      - name: Deploy backend (last-source)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./
+          server-dir: /domains/emprega-match.nextstageflow.tech/hbuilds/last-source/
+          exclude: |
+            **/.git*
+            **/.github/**
+            **/node_modules/**
+            **/tests/**
+            **/test-results/**
+            **/playwright-report/**
+            **/extension/**
+            **/server/**
+            **/*.md
+            **/*.zip
+            playwright.config.js
