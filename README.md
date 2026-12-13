@@ -14,6 +14,18 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.7.2 — Todos os filtros valem na busca (13/12/2026)
+- Título, localização, tipo de trabalho, tipo de vaga, país/internacional e fonte são aplicados juntos, nas vagas das APIs e nos exemplos. A linha de status lista os filtros ativos.
+- Tipo de trabalho não é mais decidido pela descrição (vaga presencial de Berlim virava "remota" porque a descrição citava "remote"): vale localização, tipo informado e título.
+- Localização sem acento e por termos; país digitado em qualquer idioma compara pelo código; "remoto" casa com vaga remota; vaga remota global vale para qualquer lugar.
+- Tipo de vaga também lê o título (freelance, contractor, PJ, estágio, part-time).
+
+## v5.7.1 — Busca filtra pelo título do cargo (13/12/2026)
+- **Problema:** buscar "scrum master" trazia Social Media Expert, Werkstudent e outras vagas sem relação — a Arbeitnow ignora o `?search=` e devolve as vagas mais recentes, e não havia filtro local.
+- **Correção:** só fica vaga cujo **título** tem a ver com o cargo digitado: frase exata primeiro, depois todas as palavras no título, depois cargo equivalente (Scrum Master ≈ Agile Coach/Master/Lead; Developer ≈ Desenvolvedor). "Agile Test Engineer" não entra como cargo ágil. Campo vazio = navegar sem filtro. Nova fonte **Jobicy** (busca por tag) somada a Arbeitnow e Remotive, em paralelo.
+- Descrições limpas (entidades HTML decodificadas, sem `&lt;div&gt;` na tela) e data corrigida (Arbeitnow manda segundos Unix; antes aparecia 21/01/1970).
+- **Realidade das fontes gratuitas:** para cargos de agilidade o volume é pequeno (em 13/12/2026, zero vagas de Scrum Master nas três fontes). Relevância garantida, volume não — para volume, LinkedIn/Indeed/Gupy pelos botões oficiais e colagem manual.
+
 ## v5.7.0 — Login com LinkedIn preenche o perfil (13/12/2026)
 - Ao entrar com o LinkedIn, o sistema puxa **nome, e-mail, foto e idioma** (userinfo OpenID Connect) e preenche o perfil automaticamente — criando o perfil se ainda não existir. Nome/e-mail já digitados pelo usuário **não** são sobrescritos; a foto é sempre atualizada e aparece no topo e no cartão do perfil. O idioma do LinkedIn vira o idioma da interface se o usuário nunca escolheu um.
 - **Limite do LinkedIn:** apps comuns só recebem nome/e-mail/foto/idioma. Título, experiências e habilidades não são liberados pela API — para isso continua valendo importar o PDF exportado do LinkedIn na aba Perfil.

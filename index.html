@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=5.7.0">
+<link rel="stylesheet" href="styles.css?v=5.7.2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200">
-<script src="lib/pdf.min.js?v=5.7.0"></script>
+<script src="lib/pdf.min.js?v=5.7.2"></script>
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </head>
 <body>
@@ -146,7 +146,7 @@
           <select id="qJobType"><option value="" data-i18n="jobAny">Qualquer tipo</option><option value="full_time" data-i18n="jobFull">Tempo integral</option><option value="part_time" data-i18n="jobPart">Meio período</option><option value="contract" data-i18n="jobContract">Contrato</option><option value="internship" data-i18n="jobInternship">Estágio</option><option value="freelance" data-i18n="jobFreelance">Freelancer</option></select>
         </label>
         <label><span data-i18n="qSource">Fonte</span>
-          <select id="qSource"><option value="all" data-i18n="srcAll">APIs gratuitas + exemplos BR</option><option value="arbeitnow">Arbeitnow</option><option value="remotive">Remotive</option><option value="sample" data-i18n="srcSample">Só exemplos (offline)</option></select>
+          <select id="qSource"><option value="all" data-i18n="srcAll">APIs gratuitas + exemplos BR</option><option value="arbeitnow">Arbeitnow</option><option value="remotive">Remotive</option><option value="jobicy">Jobicy</option><option value="sample" data-i18n="srcSample">Só exemplos (offline)</option></select>
         </label>
       </div>
       <div class="row">
@@ -157,7 +157,7 @@
         <button id="searchBtn" class="btn primary big"><span class="material-symbols-rounded">search</span> <span data-i18n="searchBtn">Buscar vagas</span></button>
         <button id="openSitesBtn" class="btn"><span data-i18n="openSitesBtn">Abrir LinkedIn / Indeed / Gupy</span></button>
       </div>
-      <p class="muted" data-i18n="searchNote">Fontes ao vivo: <b>Arbeitnow</b> (vagas internacionais, sem chave) e <b>Remotive</b> (vagas remotas, sem chave). Para LinkedIn, Indeed, Gupy, Catho e InfoJobs, use os botões “Abrir no site” em cada vaga de exemplo ou cole a vaga manualmente abaixo — é o caminho oficial e que não quebra.</p>
+      <p class="muted" data-i18n="searchNote">Fontes ao vivo: <b>Arbeitnow</b>, <b>Remotive</b> e <b>Jobicy</b> (sem chave), filtradas pelo título do cargo buscado. Para LinkedIn, Indeed, Gupy, Catho e InfoJobs, use os botões “Abrir no site” em cada vaga de exemplo ou cole a vaga manualmente abaixo — é o caminho oficial e que não quebra.</p>
       <div id="searchStatus" class="muted"></div>
     </div>
 
@@ -256,12 +256,12 @@ function acceptCookies(){ localStorage.setItem('empregamatch_cookies','aceitos')
 function declineCookies(){ localStorage.setItem('empregamatch_cookies','essenciais'); document.getElementById('cookieBanner').hidden=true; }
 if(!localStorage.getItem('empregamatch_cookies')) document.getElementById('cookieBanner').hidden=false;
 </script>
-<script src="i18n.js?v=5.7.0"></script>
-<script src="app.js?v=5.7.0"></script>
-<script src="autofill.js?v=5.7.0"></script>
-<script src="accounts.js?v=5.7.0"></script>
-<script src="auth.js?v=5.7.0"></script>
-<script src="tracking.js?v=5.7.0"></script>
-<script src="batch.js?v=5.7.0"></script>
+<script src="i18n.js?v=5.7.2"></script>
+<script src="app.js?v=5.7.2"></script>
+<script src="autofill.js?v=5.7.2"></script>
+<script src="accounts.js?v=5.7.2"></script>
+<script src="auth.js?v=5.7.2"></script>
+<script src="tracking.js?v=5.7.2"></script>
+<script src="batch.js?v=5.7.2"></script>
 </body>
 </html>

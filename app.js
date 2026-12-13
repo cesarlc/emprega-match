@@ -84,16 +84,17 @@ function isInternationalJob(job){ const c = jobCountry(job); return !!c && c !==
 window.isInternationalJob = isInternationalJob;
 // Normaliza tipo de trabalho e tipo de vaga vindos das APIs.
 function normalizeWorkType(job){
-  const hay = ((job.location || '') + ' ' + (job.description || '') + ' ' + (job.job_types || '')).toLowerCase();
-  if (/hybrid|híbrido|h[ií]brido/.test(hay)) return 'hybrid';
-  if (job.remote === true || /remote|remoto/.test(hay)) return 'remote';
+  const hay = ((job.location || '') + ' ' + (job.job_types || job.job_type || '') + ' ' + (job.title || '')).toLowerCase();
+  if (/hybrid|híbrido/.test(hay)) return 'hybrid';
+  if (job.remote === true || /remote|remoto|home office/.test(hay)) return 'remote';
   return 'onsite';
 }
 function normalizeJobType(job){
   const types = (job.job_types || job.job_type || '').toString().toLowerCase();
-  if (/intern/.test(types)) return 'internship';
-  if (/part/.test(types)) return 'part_time';
-  if (/contract|freelance|pj/.test(types)) return types.includes('freelance') ? 'freelance' : 'contract';
+  const title = (job.title || '').toLowerCase();
+  if (/intern/.test(types) || /\bintern\b|estagi[áa]ri/.test(title)) return 'internship';
+  if (/part/.test(types) || /part[- ]time|meio per[íi]odo/.test(title)) return 'part_time';
+  if (/contract|freelance|pj/.test(types) || /freelance|contractor|\bpj\b/.test(title)) return (types.includes('freelance') || title.includes('freelance')) ? 'freelance' : 'contract';
   if (/full/.test(types)) return 'full_time';
   return '';
 }
@@ -145,7 +146,7 @@ $('#loadSampleBtn').addEventListener('click',()=>{
 // PDF — pdf.js via CDN
 // pdf.js é local (lib/) — o PWA é offline-first e não pode depender de CDN
 // para ler o currículo em PDF. Antes vinha do cdnjs e falhava offline.
-if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.7.0'; }
+if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.7.2'; }
 async function extractPdf(file){
   $('#pdfStatus').textContent='Lendo PDF...';
   try{
@@ -185,16 +186,64 @@ $('#importDataInput').addEventListener('change',async e=>{
 });
 
 // ---------- Busca de vagas ----------
+// As APIs gratuitas não filtram pelo cargo de verdade: a Arbeitnow ignora o
+// ?search= e devolve as vagas mais recentes (buscar "scrum master" trazia
+// Social Media Expert e Werkstudent). Quem garante que o resultado tem a
+// ver com o cargo digitado é este filtro pelo TÍTULO da vaga.
+const ROLE_FAMILIES=[
+  ['developer','desenvolvedor','desenvolvedora','programador','programadora','software engineer','engenheiro de software','engenheira de software'],
+];
+// Scrum Master ≈ Agile Coach / Agile Master / Agile Lead — mas "Agile Test
+// Engineer" não é cargo de agilidade, então a família ágil exige o papel junto.
+const AGILE_QUERY=/scrum|agil/;
+const AGILE_TITLE=/scrum|agil\w*\s+(coach|master|lead|delivery)|(coach|master|lead)\s+agil/;
+function normText(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+// 3 = frase exata no título, 2 = todas as palavras no título,
+// 1 = cargo equivalente (mesma família), 0 = sem relação com a busca.
+function titleRelevance(title,q){
+  const t=normText(title), query=normText(q).trim();
+  if(!query) return 1;
+  if(t.includes(query)) return 3;
+  const stop=new Set(['de','da','do','das','dos','e','ou','the','and','for','com','em','a','o']);
+  const words=query.split(/\s+/).filter(w=>w.length>=2&&!stop.has(w));
+  if(words.length&&words.every(w=>t.includes(w))) return 2;
+  if(AGILE_QUERY.test(query)&&AGILE_TITLE.test(t)) return 1;
+  for(const fam of ROLE_FAMILIES){
+    const f=fam.map(normText);
+    if(f.some(x=>query.includes(x))&&f.some(x=>t.includes(x))) return 1;
+  }
+  return 0;
+}
+// Descrição vem em HTML ou com entidades escapadas (&lt;div...&gt;):
+// decodifica, tira as tags e normaliza os espaços.
+function cleanDescription(html){
+  const ta=document.createElement('textarea');
+  ta.innerHTML=html||'';
+  return ta.value.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,2000);
+}
+// Arbeitnow manda created_at em segundos Unix: new Date(segundos) cai em 1970.
+function formatPosted(v){
+  if(!v) return '';
+  const d=typeof v==='number'?new Date(v<1e12?v*1000:v):new Date(v);
+  return isNaN(d)?'':d.toLocaleDateString('pt-BR');
+}
 function normalizeArbeitnow(d){
   return (d.data||[]).map(j=>{
-    const job={id:'an-'+j.slug, title:j.title, company:j.company_name, location:j.location||'Remoto', remote:/remote/i.test(j.location||'')||/remote/i.test(j.job_types||''), source:'Arbeitnow', url:j.url, posted:j.created_at?new Date(j.created_at).toLocaleDateString('pt-BR'):'', description:(j.description||'').replace(/<[^>]+>/g,' ').slice(0,2000), job_types:(j.job_types||[]).join(' ')};
+    const job={id:'an-'+j.slug, title:j.title, company:j.company_name, location:j.location||'Remoto', remote:/remote/i.test(j.location||'')||/remote/i.test(j.job_types||''), source:'Arbeitnow', url:j.url, posted:formatPosted(j.created_at), description:cleanDescription(j.description), job_types:(j.job_types||[]).join(' ')};
     job.country=detectCountry(job.location); job.workType=normalizeWorkType(job); job.jobType=normalizeJobType(job);
     return job;
   });
 }
 function normalizeRemotive(d){
   return (d.jobs||[]).map(j=>{
-    const job={id:'rm-'+j.id, title:j.title, company:j.company_name, location:j.candidate_required_location||'Remoto', remote:true, source:'Remotive', url:j.url, posted:j.publication_date?new Date(j.publication_date).toLocaleDateString('pt-BR'):'', description:(j.description||'').replace(/<[^>]+>/g,' ').slice(0,2000), job_type:j.job_type||''};
+    const job={id:'rm-'+j.id, title:j.title, company:j.company_name, location:j.candidate_required_location||'Remoto', remote:true, source:'Remotive', url:j.url, posted:formatPosted(j.publication_date), description:cleanDescription(j.description), job_type:j.job_type||''};
+    job.country=detectCountry(job.location); job.workType=normalizeWorkType(job); job.jobType=normalizeJobType(job);
+    return job;
+  });
+}
+function normalizeJobicy(d){
+  return (d.jobs||[]).map(j=>{
+    const job={id:'jb-'+j.id, title:j.jobTitle, company:j.companyName, location:j.jobGeo||'Remoto', remote:true, source:'Jobicy', url:j.url, posted:formatPosted(j.pubDate), description:cleanDescription(j.jobDescription||j.jobExcerpt), job_type:(j.jobType||[]).join(' ')};
     job.country=detectCountry(job.location); job.workType=normalizeWorkType(job); job.jobType=normalizeJobType(job);
     return job;
   });
@@ -211,8 +260,19 @@ function updateInternationalUI(){
 }
 document.getElementById('qInternational')?.addEventListener('change',updateInternationalUI);
 populateCountrySelect(); updateInternationalUI();
+function locationMatches(job,loc){
+  const query=normText(loc).trim(); if(!query) return true;
+  if(/remoto|remote/.test(query)) return (job.workType||normalizeWorkType(job))==='remote';
+  const code=detectCountry(loc);
+  if(code) return jobCountry(job)===code || !jobCountry(job);
+  const where=normText(job.location||'');
+  const terms=query.split(/[\s,]+/).filter(w=>w.length>=3);
+  if(terms.length&&terms.every(w=>where.includes(w))) return true;
+  return !jobCountry(job); // vaga remota global pode ser feita de qualquer lugar
+}
 async function searchJobs(){
-  const q=($('#qTitle').value||'developer').trim();
+  const q=($('#qTitle').value||'').trim(); // vazio = navegar sem filtro de título
+  const apiQ=q||'developer';
   const loc=$('#qLocation').value.trim();
   const workType=$('#qWorkType').value;
   const jobType=$('#qJobType').value;
@@ -222,10 +282,21 @@ async function searchJobs(){
   $('#searchStatus').textContent=(typeof t==='function'?t('searching'):'Buscando...');
   let results=[];
   const tryFetch=async(url,fn)=>{ try{ const r=await fetch(url); if(!r.ok) throw 0; return fn(await r.json()); }catch{ return []; } };
-  if(src==='all'||src==='arbeitnow') results=results.concat(await tryFetch(`https://www.arbeitnow.com/api/job-board-api?search=${encodeURIComponent(q)}`,normalizeArbeitnow));
-  if(src==='all'||src==='remotive') results=results.concat(await tryFetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(q)}&limit=20`,normalizeRemotive));
+  const fetches=[];
+  if(src==='all'||src==='arbeitnow') fetches.push(tryFetch(`https://www.arbeitnow.com/api/job-board-api?search=${encodeURIComponent(apiQ)}`,normalizeArbeitnow));
+  if(src==='all'||src==='remotive') fetches.push(tryFetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(apiQ)}&limit=50`,normalizeRemotive));
+  if(src==='all'||src==='jobicy'){
+    // Jobicy busca por tag de uma palavra; cargo ágil também busca "agile".
+    const tag=normText(apiQ).split(/\s+/)[0];
+    fetches.push(tryFetch(`https://jobicy.com/api/v2/remote-jobs?count=50&tag=${encodeURIComponent(tag)}`,normalizeJobicy));
+    if(tag!=='agile'&&AGILE_QUERY.test(normText(apiQ))) fetches.push(tryFetch('https://jobicy.com/api/v2/remote-jobs?count=50&tag=agile',normalizeJobicy));
+  }
+  results=results.concat(...await Promise.all(fetches));
+  // Só fica vaga cujo TÍTULO tem a ver com o cargo buscado (ou cargo equivalente).
+  const seen=new Set();
+  results=results.filter(j=>{ if(seen.has(j.id)) return false; seen.add(j.id); j._rel=q?titleRelevance(j.title,q):1; return j._rel>0; });
   // filtros locais: localização, tipo de trabalho, tipo de vaga
-  if(loc) results=results.filter(j=>(j.location+' '+j.title).toLowerCase().includes(loc.toLowerCase()));
+  if(loc) results=results.filter(j=>locationMatches(j,loc));
   if(workType) results=results.filter(j=>(j.workType||normalizeWorkType(j))===workType);
   if(jobType) results=results.filter(j=>(j.jobType||normalizeJobType(j))===jobType);
   // internacional: sem o toggle, só vagas do Brasil; com ele, todos os países
@@ -238,12 +309,16 @@ async function searchJobs(){
   };
   results=results.filter(keepCountry);
   // exemplos sempre como complemento, para o demo funcionar offline
-  const samples=SAMPLE_JOBS.filter(j=>!q || (j.title+' '+j.description).toLowerCase().includes(q.toLowerCase().split(' ')[0]) || q.toLowerCase().includes('desenvolvedor') || q.toLowerCase().includes('developer') || q.toLowerCase().includes('engineer'));
-  const samplesFiltered=samples.filter(j=>{ if(workType && (j.workType||'')!==workType) return false; if(jobType && (j.jobType||'')!==jobType) return false; return keepCountry(j); });
+  const samples=SAMPLE_JOBS.map(j=>({...j,_rel:q?titleRelevance(j.title,q):1})).filter(j=>j._rel>0);
+  const samplesFiltered=samples.filter(j=>{ if(loc && !locationMatches(j,loc)) return false; if(workType && (j.workType||'')!==workType) return false; if(jobType && (j.jobType||'')!==jobType) return false; return keepCountry(j); });
   if(src==='sample'){ results=samplesFiltered; }
   else { results=[...results, ...samplesFiltered.filter(s=>!results.some(r=>r.title===s.title))]; }
+  results.sort((a,b)=>(b._rel||0)-(a._rel||0)); // frase exata no título primeiro
   jobs=results.slice(0,30); store.set('empregamatch_jobs',jobs);
-  $('#searchStatus').textContent=results.length?`${results.length} ${(typeof t==='function'?t('searchStatusFound'):'vagas encontradas')}.`:(typeof t==='function'?t('noResults'):'Nenhuma vaga encontrada. Tente um termo mais amplo, como “developer” ou “React”.');
+  const tr2=k=>(typeof t==='function'?t(k):k);
+  const activeFilters=[q&&`"${q}"`,loc,workType&&tr2(workTypeLabel(workType)),jobType&&tr2(jobTypeLabel(jobType)),international&&country!=='all'&&country,international&&country==='all'&&tr2('qInternational')].filter(Boolean);
+  const filtersNote=activeFilters.length?` • ${tr2('filtersLabel')}: ${activeFilters.join(', ')}`:'';
+  $('#searchStatus').textContent=jobs.length?`${jobs.length} ${(typeof t==='function'?t('searchStatusFound'):'vagas encontradas')}${filtersNote}.`:(typeof t==='function'?t('noResults'):'Nenhuma vaga encontrada. Tente um termo mais amplo, como “developer” ou “React”.');
   renderJobs();
 }
 $('#searchBtn').addEventListener('click',searchJobs);
