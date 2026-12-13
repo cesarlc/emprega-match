@@ -19,12 +19,13 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_NODE_SERVER: ${{ secrets.FTP_NODE_SERVER }}
+          FTP_NODE_USERNAME: ${{ secrets.FTP_NODE_USERNAME }}
+          FTP_NODE_PASSWORD: ${{ secrets.FTP_NODE_PASSWORD }}
         run: |
           curl -s --ftp-pasv "ftp://$FTP_SERVER/" --user "$FTP_USERNAME:$FTP_PASSWORD" || true
-          echo "--- domains ---"
-          curl -s --ftp-pasv "ftp://$FTP_SERVER/domains/" --user "$FTP_USERNAME:$FTP_PASSWORD" || true
-          echo "--- hbuilds ---"
-          curl -s --ftp-pasv "ftp://$FTP_SERVER/domains/emprega-match.nextstageflow.tech/hbuilds/" --user "$FTP_USERNAME:$FTP_PASSWORD" || true
+          echo "--- conta do app Node (last-source) ---"
+          curl -s --ftp-pasv "ftp://$FTP_NODE_SERVER/" --user "$FTP_NODE_USERNAME:$FTP_NODE_PASSWORD" || true
 
       # 1) Site estático (como já era)
       - name: Deploy site (public_html)
@@ -51,17 +52,19 @@ jobs:
             playwright.config.js
 
       # 2) App Node (last-source) — espelho do mesmo código.
-      # Se o log do passo de listagem mostrar outro caminho, ajuste server-dir.
+      # A conta FTP principal é presa ao public_html, então este passo usa
+      # uma conta FTP própria apontando para hbuilds/last-source (raiz dela
+      # já é a pasta do app, por isso server-dir é /).
       - name: Deploy backend (last-source)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
+          server: ${{ secrets.FTP_NODE_SERVER }}
+          username: ${{ secrets.FTP_NODE_USERNAME }}
+          password: ${{ secrets.FTP_NODE_PASSWORD }}
           protocol: ftp
           port: 21
           local-dir: ./
-          server-dir: /domains/emprega-match.nextstageflow.tech/hbuilds/last-source/
+          server-dir: /
           exclude: |
             **/.git*
             **/.github/**
