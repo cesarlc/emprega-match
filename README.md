@@ -14,6 +14,9 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.8.3 — Backend procura o site subindo as pastas (13/12/2026)
+- A v5.8.2 ainda não achou o `index.html` na Hostinger (log: servindo a pasta `nodejs`). Agora o backend sobe a partir da própria pasta procurando `index.html` ou `public_html/index.html` em cada nível, cobrindo public_html do domínio e da conta.
+
 ## v5.8.2 — Backend acha o site no public_html da Hostinger (13/12/2026)
 - Na Hostinger o app Node roda em `hbuilds/versions/<id>/nodejs`, separado do `public_html` onde o deploy FTP coloca o PWA. O backend procurava `index.html` só na pasta-pai e a página inicial respondia 404 (o agregador e o login já funcionavam). Agora ele procura também em `../../../public_html` e `../../public_html`.
 

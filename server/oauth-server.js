@@ -18,18 +18,29 @@ const RECAPTCHA_SECRET = process.env.RECAPTCHA_SECRET || '';
 const REDIRECT_URI = process.env.REDIRECT_URI || `http://localhost:3001/auth/linkedin/callback`;
 const FRONTEND = process.env.FRONTEND_URL || '';
 
-// Pasta do PWA: procura index.html na pasta-pai (layout do repo: server/),
-// na própria pasta, e no public_html da Hostinger — lá o app Node roda em
-// hbuilds/versions/<id>/nodejs, separado do public_html onde o deploy FTP
-// coloca o site. Sem isso, a página inicial respondia 404 (13/12/2026).
-const STATIC_CANDIDATES = [
-  path.join(__dirname, '..'),
-  __dirname,
-  path.join(__dirname, '..', '..', '..', '..', 'public_html'),
-  path.join(__dirname, '..', '..', '..', 'public_html'),
-  path.join(__dirname, '..', '..', 'public_html'),
-];
-const STATIC_ROOT = STATIC_CANDIDATES.find(p => fs.existsSync(path.join(p, 'index.html'))) || __dirname;
+// Pasta do PWA: sobe a partir da pasta deste arquivo procurando index.html
+// (na própria pasta ou num public_html vizinho). Layouts reais:
+// - repo: server/oauth-server.js, site na pasta-pai;
+// - Hostinger: app em hbuilds/versions/<id>/nodejs e site no public_html
+//   do domínio ou da conta (deploy FTP) — sem isso a página inicial
+//   respondia 404 mesmo com o backend no ar (13/12/2026).
+function findStaticRoot() {
+  let dir = __dirname;
+  for (let i = 0; i < 8; i++) {
+    if (fs.existsSync(path.join(dir, 'index.html'))) return dir;
+    const pub = path.join(dir, 'public_html');
+    if (fs.existsSync(path.join(pub, 'index.html'))) return pub;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  if (process.env.HOME) {
+    const pub = path.join(process.env.HOME, 'public_html');
+    if (fs.existsSync(path.join(pub, 'index.html'))) return pub;
+  }
+  return __dirname;
+}
+const STATIC_ROOT = findStaticRoot();
 
 // Serve o PWA estático. sw.js e manifest.json nunca ficam em cache,
 // para a nova versão chegar aos usuários.
