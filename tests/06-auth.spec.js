@@ -128,3 +128,54 @@ test('senha errada não entra', async ({ page }) => {
   await page.click('#loginBtn');
   await expect(page.locator('#authBtn')).toContainText('Entrar / Criar conta');
 });
+
+test('LinkedIn com mesmo e-mail unifica com a conta local e mostra o nome', async ({ page }) => {
+  acceptDialogs(page);
+  await page.route('**/recaptcha/**', (route) => route.abort());
+  await gotoApp(page);
+  // Conta local criada antes, com o mesmo e-mail do LinkedIn:
+  await page.click('#authBtn');
+  await page.locator('#captchaFallback').check();
+  await page.fill('#authEmail', 'cesar@email.com');
+  await page.fill('#authPass', 'senha123');
+  await page.click('#signupBtn');
+  await expect(page.locator('#authBtn')).toContainText('Sair');
+  await page.click('#authBtn'); // sair
+  // Retorno do LinkedIn com o mesmo e-mail:
+  await page.goto('/index.html?linkedin=connected&name=Cesar%20Teste&email=cesar%40email.com');
+  await expect(page.locator('#authBtn')).toContainText('Cesar Teste');
+  const session = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_session')));
+  expect(session.provider).toBe('linkedin+local');
+  const users = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_users')));
+  expect(users['cesar@email.com'].linkedin).toBe(true);
+  expect(users['cesar@email.com'].hash).toBeTruthy(); // senha mantida
+  expect(users['cesar@email.com'].name).toBe('Cesar Teste');
+  // E a senha antiga continua entrando, agora mostrando o nome:
+  await page.click('#authBtn'); // sair
+  await page.click('#authBtn');
+  const fb = page.locator('#captchaFallback');
+  if (await fb.count()) await fb.check();
+  await page.fill('#authEmail', 'cesar@email.com');
+  await page.fill('#authPass', 'senha123');
+  await page.click('#loginBtn');
+  await expect(page.locator('#authBtn')).toContainText('Cesar Teste');
+});
+
+test('conta criada pelo LinkedIn ganha senha e unifica', async ({ page }) => {
+  acceptDialogs(page);
+  await page.route('**/recaptcha/**', (route) => route.abort());
+  await gotoApp(page);
+  await page.goto('/index.html?linkedin=connected&name=Ana%20LinkedIn&email=ana2%40email.com');
+  await expect(page.locator('#authBtn')).toContainText('Ana LinkedIn');
+  await page.click('#authBtn'); // sair
+  await page.click('#authBtn');
+  const fb = page.locator('#captchaFallback');
+  if (await fb.count()) await fb.check();
+  await page.fill('#authEmail', 'ana2@email.com');
+  await page.fill('#authPass', 'senha456');
+  await page.click('#signupBtn');
+  await expect(page.locator('#authStatus')).toContainText('unificadas');
+  const users = await page.evaluate(() => JSON.parse(localStorage.getItem('empregamatch_users')));
+  expect(users['ana2@email.com'].linkedin).toBe(true);
+  expect(users['ana2@email.com'].hash).toBeTruthy();
+});

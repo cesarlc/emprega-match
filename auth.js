@@ -76,7 +76,10 @@ function updateAuthUI(){
   if(currentUser){
     // Login local mostra o e-mail; login com LinkedIn mostra o nome (quando
     // o backend devolve) — nunca injeta nome/e-mail como HTML.
-    const who=currentUser.name||currentUser.email;
+    // Nome do LinkedIn; se a sessão antiga não tem, usa o nome do perfil.
+    let profileName='';
+    try{ profileName=(JSON.parse(localStorage.getItem('empregamatch_profile')||'{}').name||'').trim(); }catch(e){}
+    const who=currentUser.name||profileName||(currentUser.email&&currentUser.email!=='linkedin'?currentUser.email:'LinkedIn');
     if(btn){ btn.innerHTML=''; if(currentUser.photo){ const img=document.createElement('img'); img.src=currentUser.photo; img.alt=''; img.className='avatar-top'; img.onerror=()=>{ img.remove(); }; btn.appendChild(img); } else { btn.innerHTML='<span class="material-symbols-rounded">logout</span> '; } btn.appendChild(document.createTextNode(tr('logoutBtn')+' ('+who+')')); }
     if(label) label.textContent=tr('loggedAs')+' '+who;
   }
@@ -88,11 +91,15 @@ async function doSignup(){
   const email=document.getElementById('authEmail').value.trim().toLowerCase();
   const pass=document.getElementById('authPass').value;
   if(!email || pass.length<6){ alert('Informe e-mail válido e senha com ao menos 6 caracteres.'); return; }
-  const users=getUsers(); if(users[email]){ alert('Já existe conta com este e-mail. Use Entrar.'); return; }
-  users[email]={hash:await hashPass(pass), createdAt:new Date().toISOString()};
-  saveUsers(users); currentUser={email, at:new Date().toISOString()};
+  const users=getUsers();
+  if(users[email] && users[email].hash){ alert('Já existe conta com este e-mail. Use Entrar.'); return; }
+  // Conta criada pelo login com LinkedIn (sem senha): cadastrar senha aqui
+  // UNIFICA as contas — mesmo e-mail, entra dos dois jeitos.
+  const unified=!!users[email];
+  users[email]={...(users[email]||{}), hash:await hashPass(pass), createdAt:(users[email]&&users[email].createdAt)||new Date().toISOString()};
+  saveUsers(users); currentUser={email, name:users[email].name||'', photo:users[email].photo||'', at:new Date().toISOString()};
   localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
-  document.getElementById('authStatus').textContent='Conta criada e login feito.';
+  document.getElementById('authStatus').textContent=unified?'Contas unificadas: agora você entra com senha ou com LinkedIn.':'Conta criada e login feito.';
   document.getElementById('authModal').hidden=true; // fecha o modal — antes ele ficava aberto por cima do topo
   updateAuthUI();
 }
@@ -101,8 +108,9 @@ async function doLogin(){
   const email=document.getElementById('authEmail').value.trim().toLowerCase();
   const pass=document.getElementById('authPass').value;
   const users=getUsers(); const u=users[email];
+  if(u && !u.hash){ alert('Esta conta entrou pelo LinkedIn e ainda não tem senha. Use "Continuar com LinkedIn" ou cadastre uma senha em Criar conta com o mesmo e-mail para unificar.'); return; }
   if(!u || u.hash!==await hashPass(pass)){ alert('E-mail ou senha inválidos.'); return; }
-  currentUser={email, at:new Date().toISOString()};
+  currentUser={email, name:u.name||'', photo:u.photo||'', at:new Date().toISOString()};
   localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
   document.getElementById('authStatus').textContent='Login feito. Bem-vindo(a) de volta.';
   document.getElementById('authModal').hidden=true; // fecha o modal — antes ele ficava aberto por cima do topo
@@ -172,8 +180,22 @@ document.getElementById('linkedinLoginBtn')?.addEventListener('click',loginWithL
   const email=(p.get('email')||'').trim().toLowerCase();
   const picture=(p.get('picture')||'').trim();
   const locale=(p.get('locale')||'').trim();
-  currentUser={email:email||'linkedin', name, photo:picture, provider:'linkedin', at:new Date().toISOString()};
+  // UNIFICAÇÃO: se já existe conta local com o mesmo e-mail do LinkedIn,
+  // é a mesma conta — mantém a senha, marca o vínculo e mostra o nome.
+  // Se não existe, cria o registro vinculado (sem senha) para uma futura
+  // conta com o mesmo e-mail nascer unificada.
+  let unified=false;
+  if(email){
+    try{
+      const users=getUsers();
+      unified=!!(users[email] && users[email].hash);
+      users[email]={...(users[email]||{}), linkedin:true, name:name||(users[email]&&users[email].name)||'', photo:picture||(users[email]&&users[email].photo)||'', createdAt:(users[email]&&users[email].createdAt)||new Date().toISOString()};
+      saveUsers(users);
+    }catch(e){ /* unificação é extra — o login segue */ }
+  }
+  currentUser={email:email||'linkedin', name, photo:picture, provider:unified?'linkedin+local':'linkedin', at:new Date().toISOString()};
   localStorage.setItem('empregamatch_session', JSON.stringify(currentUser));
+  if(unified) setTimeout(()=>alert('Contas unificadas: sua conta com este e-mail agora entra com senha ou com LinkedIn.'),300);
   try{
     const acc=JSON.parse(localStorage.getItem('empregamatch_accounts')||'{}');
     acc.linkedin={mode:'OAuth', at:new Date().toLocaleString('pt-BR')};

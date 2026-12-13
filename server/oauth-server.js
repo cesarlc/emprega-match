@@ -83,10 +83,21 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   // o login segue só com a flag de sucesso — nunca derruba o processo.
   // TODO produção: salve o token com criptografia, associe ao usuário logado, NÃO devolva o token puro ao front.
   let info = {};
+  // O id_token (OIDC) já traz nome/e-mail/foto e veio direto do endpoint de
+  // token do LinkedIn por HTTPS com o client_secret — serve de base mesmo
+  // se o userinfo falhar (foi o que aconteceu em 13/12/2026: login ok, mas
+  // o topo mostrou "Sair (linkedin)" sem nome nem e-mail).
+  try {
+    if (data.id_token) {
+      const payload = JSON.parse(Buffer.from(data.id_token.split('.')[1], 'base64url').toString('utf8'));
+      info = { name: payload.name, email: payload.email, picture: payload.picture, locale: payload.locale };
+    }
+  } catch (e) { /* id_token ilegível — tenta o userinfo */ }
   try {
     const ur = await fetch('https://api.linkedin.com/v2/userinfo', { headers: { Authorization: 'Bearer ' + data.access_token } });
-    if (ur.ok) info = await ur.json();
-  } catch (e) { /* sem userinfo — segue só com a flag */ }
+    if (ur.ok) info = { ...info, ...(await ur.json()) };
+    else console.warn('LinkedIn userinfo respondeu', ur.status);
+  } catch (e) { console.warn('LinkedIn userinfo falhou:', e.message); }
   const qs = new URLSearchParams({ linkedin: 'connected' });
   if (info.name) qs.set('name', info.name);
   if (info.email) qs.set('email', info.email);

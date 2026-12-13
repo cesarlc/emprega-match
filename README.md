@@ -14,6 +14,10 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.9.0 — Nome no topo e contas unificadas (13/12/2026)
+- Login com LinkedIn mostra o **nome** no topo (antes podia aparecer "Sair (linkedin)" quando o userinfo falhava; o backend agora também lê nome/e-mail/foto do `id_token` OIDC e o front usa o nome do perfil como reserva).
+- **Unificação de contas pelo e-mail**: se já existe conta local com o mesmo e-mail do LinkedIn, é a mesma conta (senha mantida, vínculo marcado, entra dos dois jeitos). Conta criada pelo LinkedIn pode ganhar senha em "Criar conta" com o mesmo e-mail, unificando também.
+
 ## v5.8.3 — Backend procura o site subindo as pastas (13/12/2026)
 - A v5.8.2 ainda não achou o `index.html` na Hostinger (log: servindo a pasta `nodejs`). Agora o backend sobe a partir da própria pasta procurando `index.html` ou `public_html/index.html` em cada nível, cobrindo public_html do domínio e da conta.
 

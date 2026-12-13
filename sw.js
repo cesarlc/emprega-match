@@ -4,8 +4,8 @@
 // na URL, cada deploy busca arquivos novos. Ao subir uma versão, atualize o
 // ?v= aqui, no index.html e no workerSrc do pdf.js (app.js) — o teste em
 // tests/08-pwa-a11y.spec.js confere que estão em sincronia.
-const CACHE='empregamatch-v5.8.0';
-const ASSETS=['./','./index.html','./styles.css?v=5.8.0','./app.js?v=5.8.0','./autofill.js?v=5.8.0','./batch.js?v=5.8.0','./tracking.js?v=5.8.0','./accounts.js?v=5.8.0','./auth.js?v=5.8.0','./i18n.js?v=5.8.0','./lib/pdf.min.js?v=5.8.0','./lib/pdf.worker.min.js?v=5.8.0','./manifest.json','./icons/icon.svg','./icons/logo-empregamatch-512.png'];
+const CACHE='empregamatch-v5.9.0';
+const ASSETS=['./','./index.html','./styles.css?v=5.9.0','./app.js?v=5.9.0','./autofill.js?v=5.9.0','./batch.js?v=5.9.0','./tracking.js?v=5.9.0','./accounts.js?v=5.9.0','./auth.js?v=5.9.0','./i18n.js?v=5.9.0','./lib/pdf.min.js?v=5.9.0','./lib/pdf.worker.min.js?v=5.9.0','./manifest.json','./icons/icon.svg','./icons/logo-empregamatch-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))) .then(()=>self.clients.claim()))});
 // clients.claim(): sem ele, a aba já aberta continuava sob o service worker
