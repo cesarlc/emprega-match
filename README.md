@@ -14,6 +14,10 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.6.1 — URLs versionadas contra o cache do CDN (13/12/2026)
+- **O CDN serviu arquivo antigo depois do deploy:** a v5.6 subiu e o `index.html` novo chegou (botão do LinkedIn visível), mas o CDN da Hostinger (hcdn, `max-age` de 7 dias) continuou servindo o `auth.js` antigo — o botão aparecia e o clique não fazia nada. Confirmado comparando o arquivo no ar (6.017 bytes, versão antiga) com a origem (12.113 bytes, versão nova).
+- **Correção:** CSS e JS locais agora são referenciados com `?v=<versão>` no `index.html`, no `ASSETS` do service worker e no `workerSrc` do pdf.js. Cada deploy usa URLs novas, então CDN e navegador buscam os arquivos novos na hora. Teste de regressão em `tests/08-pwa-a11y.spec.js` confere o versionamento e a sincronia com o service worker. Ao subir uma versão nova, atualize o `?v=` nos três lugares.
+
 ## v5.6 — Login com LinkedIn no modal (13/12/2026)
 - **Botão “Continuar com LinkedIn” no topo do modal de login**, com o logo em SVG embutido (não depende da fonte de ícones) e divisor “ou” antes do e-mail/senha. Traduzido nos 12 idiomas.
 - **Fluxo real (OAuth oficial):** o clique vai para o backend (`GET /auth/linkedin` em `server/oauth-server.js`), que redireciona para o LinkedIn; o callback troca o código por token com o `client_secret` guardado só no servidor, busca nome e e-mail no userinfo (escopos `openid profile email`) e devolve o usuário ao app já logado — o topo mostra o nome, a conta fica marcada como conectada e nome/e-mail preenchem o perfil se estiverem vazios (nunca sobrescrevem o que já foi preenchido). A senha do LinkedIn é digitada só no site oficial do LinkedIn.

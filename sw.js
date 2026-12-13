@@ -1,5 +1,11 @@
-const CACHE='empregamatch-v5.6';
-const ASSETS=['./','./index.html','./styles.css','./app.js','./autofill.js','./batch.js','./tracking.js','./accounts.js','./auth.js','./i18n.js','./lib/pdf.min.js','./lib/pdf.worker.min.js','./manifest.json','./icons/icon.svg','./icons/logo-empregamatch-512.png'];
+// As URLs de CSS/JS levam ?v=<versão> de propósito: o CDN da Hostinger
+// (hcdn) guarda os arquivos por até 7 dias e já serviu JS antigo depois de
+// um deploy (v5.6: botão novo no HTML, auth.js velho no CDN). Com a versão
+// na URL, cada deploy busca arquivos novos. Ao subir uma versão, atualize o
+// ?v= aqui, no index.html e no workerSrc do pdf.js (app.js) — o teste em
+// tests/08-pwa-a11y.spec.js confere que estão em sincronia.
+const CACHE='empregamatch-v5.6.1';
+const ASSETS=['./','./index.html','./styles.css?v=5.6.1','./app.js?v=5.6.1','./autofill.js?v=5.6.1','./batch.js?v=5.6.1','./tracking.js?v=5.6.1','./accounts.js?v=5.6.1','./auth.js?v=5.6.1','./i18n.js?v=5.6.1','./lib/pdf.min.js?v=5.6.1','./lib/pdf.worker.min.js?v=5.6.1','./manifest.json','./icons/icon.svg','./icons/logo-empregamatch-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))) .then(()=>self.clients.claim()))});
 // clients.claim(): sem ele, a aba já aberta continuava sob o service worker

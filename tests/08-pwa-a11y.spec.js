@@ -2,6 +2,24 @@
 const { test, expect } = require('@playwright/test');
 const { gotoApp, seedProfile } = require('./fixtures');
 
+test('CSS/JS locais são versionados (?v=) para furar o cache do CDN', async ({ page }) => {
+  // Regressão da v5.6.1: o CDN da Hostinger (hcdn, max-age de 7 dias) serviu
+  // o auth.js antigo depois do deploy da v5.6 — o botão do LinkedIn aparecia
+  // (index.html novo) mas o clique não fazia nada (auth.js velho). URLs com
+  // ?v=<versão> fazem cada deploy buscar arquivos novos no CDN e no navegador.
+  await gotoApp(page);
+  const urls = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('script[src], link[rel="stylesheet"][href]')];
+    return els.map((e) => e.getAttribute('src') || e.getAttribute('href'))
+      .filter((u) => u && !u.startsWith('http'));
+  });
+  expect(urls.length).toBeGreaterThanOrEqual(9);
+  for (const u of urls) expect(u, u).toMatch(/\?v=\d+\.\d+\.\d+$/);
+  // O service worker pré-cacheia exatamente as mesmas URLs versionadas:
+  const sw = await (await page.request.get('/sw.js')).text();
+  for (const u of urls) expect(sw).toContain(u.replace(/^\.?\//, './'));
+});
+
 test('service worker registra e o manifest descreve o EmpregaMatch', async ({ page }) => {
   await gotoApp(page);
   await page.waitForLoadState('networkidle');
