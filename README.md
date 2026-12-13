@@ -14,6 +14,9 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.10.0 — Servidor na raiz para deploy pelo GitHub (13/12/2026)
+- O `oauth-server.js` agora mora na **raiz do repo** (com `package.json` apontando `main`/`start` para ele), para o deploy do GitHub na Hostinger subir site + backend juntos. Antes ele ficava só em `server/` e o deploy servia só o site estático (login/agregador em 404). `server/oauth-server.js` virou atalho para os testes.
+
 ## v5.9.1 — URL do backend colada errada não quebra o login (13/12/2026)
 - Se a URL de callback for colada no campo de backend (aba Contas), o clique montava `/auth/linkedin/callback/auth/linkedin` e dava 404. O front agora limpa esses sufixos (e usa caminho relativo se o backend for a própria origem), o backend limpa o `FRONTEND_URL` e a rota errada redireciona para o login certo.
 
