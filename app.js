@@ -127,10 +127,11 @@ function fillProfileForm(p){
   $('#fLocation').value=p.location||''; $('#fSummary').value=p.summary||''; $('#fExperience').value=(p.experience||[]).join('\n');
   $('#fSkills').value=(p.skills||[]).join(', '); $('#fEducation').value=p.education||''; $('#fLinks').value=p.links||'';
   $('#resumeText').value=p.rawText||''; $('#linkedinUrl').value=p.linkedin||'';
+  const ans=p.answers||{}; $('#aSalary').value=ans.salary||''; $('#aEnglish').value=ans.english||''; $('#aAvailability').value=ans.availability||''; $('#aNotice').value=ans.notice||''; $('#aRelocate').value=ans.relocate||'';
   const av=$('#profileAvatar'); if(av){ av.onerror=()=>{ av.hidden=true; }; if(p.photo){ av.src=p.photo; av.hidden=false; } else { av.hidden=true; av.removeAttribute('src'); } }
 }
 function readProfileForm(){
-  return { name:$('#fName').value.trim(), title:$('#fTitle').value.trim(), email:$('#fEmail').value.trim(), phone:$('#fPhone').value.trim(), location:$('#fLocation').value.trim(), summary:$('#fSummary').value.trim(), experience:$('#fExperience').value.split('\n').map(s=>s.trim()).filter(Boolean), skills:$('#fSkills').value.split(',').map(s=>s.trim()).filter(Boolean), education:$('#fEducation').value.trim(), links:$('#fLinks').value.trim(), rawText:$('#resumeText').value.trim(), linkedin:$('#linkedinUrl').value.trim(), photo:(profile&&profile.photo)||'', updatedAt:new Date().toISOString() };
+  return { name:$('#fName').value.trim(), title:$('#fTitle').value.trim(), email:$('#fEmail').value.trim(), phone:$('#fPhone').value.trim(), location:$('#fLocation').value.trim(), summary:$('#fSummary').value.trim(), experience:$('#fExperience').value.split('\n').map(s=>s.trim()).filter(Boolean), skills:$('#fSkills').value.split(',').map(s=>s.trim()).filter(Boolean), education:$('#fEducation').value.trim(), links:$('#fLinks').value.trim(), rawText:$('#resumeText').value.trim(), linkedin:$('#linkedinUrl').value.trim(), photo:(profile&&profile.photo)||'', answers:{salary:$('#aSalary').value.trim(),english:$('#aEnglish').value.trim(),availability:$('#aAvailability').value.trim(),notice:$('#aNotice').value.trim(),relocate:$('#aRelocate').value.trim()}, updatedAt:new Date().toISOString() };
 }
 $('#saveProfileBtn').addEventListener('click',()=>{
   profile=readProfileForm(); store.set('empregamatch_profile',profile);
@@ -146,7 +147,7 @@ $('#loadSampleBtn').addEventListener('click',()=>{
 // PDF — pdf.js via CDN
 // pdf.js é local (lib/) — o PWA é offline-first e não pode depender de CDN
 // para ler o currículo em PDF. Antes vinha do cdnjs e falhava offline.
-if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.7.2'; }
+if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.8.0'; }
 async function extractPdf(file){
   $('#pdfStatus').textContent='Lendo PDF...';
   try{
@@ -260,6 +261,14 @@ function updateInternationalUI(){
 }
 document.getElementById('qInternational')?.addEventListener('change',updateInternationalUI);
 populateCountrySelect(); updateInternationalUI();
+// Compatibilidade vaga × perfil: % das habilidades do perfil citadas na vaga.
+function matchScore(job){
+  if(!profile||!Array.isArray(profile.skills)||!profile.skills.length) return null;
+  const hay=normText((job.title||'')+' '+(job.description||''));
+  const skills=profile.skills.map(s=>normText(s)).filter(s=>s.length>=2);
+  if(!skills.length) return null;
+  return Math.round(skills.filter(s=>hay.includes(s)).length/skills.length*100);
+}
 function locationMatches(job,loc){
   const query=normText(loc).trim(); if(!query) return true;
   if(/remoto|remote/.test(query)) return (job.workType||normalizeWorkType(job))==='remote';
@@ -282,10 +291,22 @@ async function searchJobs(){
   $('#searchStatus').textContent=(typeof t==='function'?t('searching'):'Buscando...');
   let results=[];
   const tryFetch=async(url,fn)=>{ try{ const r=await fetch(url); if(!r.ok) throw 0; return fn(await r.json()); }catch{ return []; } };
+  // Com backend no ar, ele agrega 7 fontes (incl. vagas BR do GitHub) com
+  // cache. Sem backend (hospedagem estática), busca direto nas APIs.
+  let backendJobs=null;
+  if(src==='all'){
+    try{
+      const r=await fetch('/api/jobs?q='+encodeURIComponent(apiQ));
+      if(r.ok){ const d=await r.json(); if(d.ok&&Array.isArray(d.jobs)&&d.jobs.length) backendJobs=d.jobs; }
+    }catch(e){ /* sem backend — segue para as APIs diretas */ }
+  }
+  if(backendJobs){
+    results=backendJobs.map(j=>{ j.country=detectCountry(j.location); j.workType=normalizeWorkType(j); j.jobType=normalizeJobType(j); return j; });
+  }
   const fetches=[];
-  if(src==='all'||src==='arbeitnow') fetches.push(tryFetch(`https://www.arbeitnow.com/api/job-board-api?search=${encodeURIComponent(apiQ)}`,normalizeArbeitnow));
-  if(src==='all'||src==='remotive') fetches.push(tryFetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(apiQ)}&limit=50`,normalizeRemotive));
-  if(src==='all'||src==='jobicy'){
+  if(!backendJobs&&(src==='all'||src==='arbeitnow')) fetches.push(tryFetch(`https://www.arbeitnow.com/api/job-board-api?search=${encodeURIComponent(apiQ)}`,normalizeArbeitnow));
+  if(!backendJobs&&(src==='all'||src==='remotive')) fetches.push(tryFetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(apiQ)}&limit=50`,normalizeRemotive));
+  if(!backendJobs&&(src==='all'||src==='jobicy')){
     // Jobicy busca por tag de uma palavra; cargo ágil também busca "agile".
     const tag=normText(apiQ).split(/\s+/)[0];
     fetches.push(tryFetch(`https://jobicy.com/api/v2/remote-jobs?count=50&tag=${encodeURIComponent(tag)}`,normalizeJobicy));
@@ -313,7 +334,8 @@ async function searchJobs(){
   const samplesFiltered=samples.filter(j=>{ if(loc && !locationMatches(j,loc)) return false; if(workType && (j.workType||'')!==workType) return false; if(jobType && (j.jobType||'')!==jobType) return false; return keepCountry(j); });
   if(src==='sample'){ results=samplesFiltered; }
   else { results=[...results, ...samplesFiltered.filter(s=>!results.some(r=>r.title===s.title))]; }
-  results.sort((a,b)=>(b._rel||0)-(a._rel||0)); // frase exata no título primeiro
+  results.forEach(j=>{ j._match=matchScore(j); });
+  results.sort((a,b)=>((b._rel||0)-(a._rel||0))||((b._match||0)-(a._match||0))); // título primeiro, compatibilidade depois
   jobs=results.slice(0,30); store.set('empregamatch_jobs',jobs);
   const tr2=k=>(typeof t==='function'?t(k):k);
   const activeFilters=[q&&`"${q}"`,loc,workType&&tr2(workTypeLabel(workType)),jobType&&tr2(jobTypeLabel(jobType)),international&&country!=='all'&&country,international&&country==='all'&&tr2('qInternational')].filter(Boolean);
@@ -349,7 +371,8 @@ function renderJobs(){
     const t=tailored.find(x=>x.jobId===j.id);
     const checked=(typeof batchSelected!=='undefined' && batchSelected.has(j.id))?'checked':'';
     const c=jobCountry(j);
-    const badges=[c?`<span class="tag">${esc(c)}</span>`:'', j.workType?`<span class="tag">${tr(workTypeLabel(j.workType))}</span>`:'', j.jobType?`<span class="tag">${tr(jobTypeLabel(j.jobType))}</span>`:''].filter(Boolean).join('');
+    const m=(typeof matchScore==='function')?matchScore(j):null;
+    const badges=[m!==null?`<span class="tag match">${tr('matchLabel')} ${m}%</span>`:'', c?`<span class="tag">${esc(c)}</span>`:'', j.workType?`<span class="tag">${tr(workTypeLabel(j.workType))}</span>`:'', j.jobType?`<span class="tag">${tr(jobTypeLabel(j.jobType))}</span>`:''].filter(Boolean).join('');
     return `
     <article class="job">
       <label class="batch-select"><input type="checkbox" ${checked} onchange="toggleBatchSelect('${j.id}', this.checked)"> ${tr('selectForBatch')}</label>
@@ -363,12 +386,23 @@ function renderJobs(){
         <button class="btn" onclick="applyAssisted('${j.id}')"><span class="material-symbols-rounded">rocket_launch</span> ${tr('applyAssisted')}</button>
         ${j.url?`<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">${tr('openOriginal')} ↗</a>`:''}
         <button class="btn" onclick="copyJob('${j.id}')">${tr('copyDescription')}</button>
+        <button class="btn" onclick="copyAnswers()">${tr('copyAnswers')}</button>
       </div>
     </article>`;
   }).join('');
   if(typeof updateBatchUI==='function') updateBatchUI();
 }
 window.copyJob=id=>{ const j=jobs.find(x=>x.id===id); if(j) navigator.clipboard.writeText(`${j.title} — ${j.company}\n${j.url}\n\n${j.description}`); };
+// Respostas prontas para as perguntas de triagem (preenchidas uma vez no perfil).
+window.copyAnswers=()=>{
+  const tr=k=>(typeof t==='function'?t(k):k);
+  const a=(profile&&profile.answers)||{};
+  const lines=[[tr('answerSalary'),a.salary],[tr('answerEnglish'),a.english],[tr('answerAvailability'),a.availability],[tr('answerNotice'),a.notice],[tr('answerRelocate'),a.relocate]]
+    .filter(([,v])=>v&&String(v).trim()).map(([k,v])=>`${k}: ${v}`);
+  if(!lines.length){ alert(tr('answersEmpty')); return; }
+  navigator.clipboard.writeText(lines.join('\n'));
+  alert(tr('answersCopied'));
+};
 
 // ---------- Motor de adaptação ----------
 function extractKeywords(text){
@@ -508,6 +542,43 @@ $('#downloadMdBtn').addEventListener('click',()=>{
     ? `# ${p.name} — ${t.jobTitle}\n\n${t.summary}\n\n## Skills\n${t.matched.join(', ')}\n\n## Experience\n${t.experience.map(e=>'- '+e).join('\n')}\n\n## Cover letter\n${$('#coverLetter').value}\n`
     : `# ${p.name} — ${t.jobTitle}\n\n${t.summary}\n\n## Habilidades\n${t.matched.join(', ')}\n\n## Experiência\n${t.experience.map(e=>'- '+e).join('\n')}\n\n## Carta\n${$('#coverLetter').value}\n`;
   const blob=new Blob([md],{type:'text/markdown'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`curriculo-${t.jobTitle.replace(/[^a-z0-9]+/gi,'-')}.md`; a.click();
+});
+
+// Importação de vaga pela extensão do Chrome: #import=<base64url JSON>.
+// A extensão lê a vaga na página onde o usuário está logado (LinkedIn, Gupy
+// etc.) e manda para cá; quem clica em enviar a candidatura é o usuário.
+(function importFromExtension(){
+  const m=location.hash.match(/#import=([A-Za-z0-9+/=_-]+)/);
+  if(!m) return;
+  try{
+    const data=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+    if(!data.title) return;
+    const job={id:'ext-'+Date.now(), title:String(data.title).slice(0,200), company:String(data.company||'Empresa não informada').slice(0,120), location:String(data.location||'—').slice(0,120), remote:/remote|remoto/i.test(data.location||''), source:String(data.source||'Extensão').slice(0,60), url:String(data.url||'').slice(0,500), posted:'Hoje', description:String(data.description||'').slice(0,4000)};
+    job.country=detectCountry(job.location); job.workType=normalizeWorkType(job); job.jobType=normalizeJobType(job);
+    jobs=[job,...jobs]; store.set('empregamatch_jobs',jobs);
+    history.replaceState({},'',location.pathname+location.search);
+    setTimeout(()=>{ renderJobs(); document.querySelector('[data-tab="vagas"]').click(); alert(typeof t==='function'?t('importDone'):'Vaga importada! Ela está no topo dos resultados.'); },50);
+  }catch(e){ /* payload inválido: ignora */ }
+})();
+// Reescrever resumo com IA (backend /api/tailor; sem chave configurada,
+// mostra como ativar e mantém a adaptação por palavras-chave).
+document.getElementById('aiRewriteBtn')?.addEventListener('click',async()=>{
+  const tr=k=>(typeof t==='function'?t(k):k);
+  const status=document.getElementById('aiStatus');
+  if(!currentTailored||!profile) return;
+  const job=jobs.find(j=>j.id===currentTailored.jobId)||{title:currentTailored.jobTitle,company:currentTailored.company,description:''};
+  if(status) status.textContent=tr('aiWorking');
+  try{
+    const r=await fetch('/api/tailor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile,job})});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===501){ if(status) status.textContent=tr('aiNotConfigured'); return; }
+    if(!r.ok||!d.ok) throw new Error(d.error||r.status);
+    currentTailored.summary=d.summary||currentTailored.summary;
+    if(d.highlights&&d.highlights.length) currentTailored.experience=[...d.highlights,...currentTailored.experience];
+    store.set('empregamatch_tailored',tailored);
+    showPreview(currentTailored);
+    if(status) status.textContent=tr('aiDone');
+  }catch(e){ if(status) status.textContent=tr('aiError'); }
 });
 
 // init

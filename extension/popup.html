@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  body{font-family:system-ui,sans-serif;width:300px;margin:0;padding:14px;color:#0f172a}
+  h1{font-size:15px;margin:0 0 4px}
+  p{font-size:12px;color:#475569;margin:0 0 10px}
+  button{display:block;width:100%;padding:10px;margin:6px 0;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer}
+  button.secondary{background:#e2e8f0;color:#0f172a}
+  #status{font-size:12px;min-height:16px;margin-top:8px}
+  label{font-size:11px;color:#475569;display:block;margin-top:10px}
+  input{width:100%;box-sizing:border-box;padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px}
+</style>
+</head>
+<body>
+  <h1>EmpregaMatch</h1>
+  <p>Importe a vaga aberta para gerar o currículo sob medida, ou preencha o formulário de candidatura com o seu perfil. Quem envia é você.</p>
+  <button id="importBtn">Importar esta vaga</button>
+  <button id="fillBtn" class="secondary">Preencher formulário com meu perfil</button>
+  <div id="status"></div>
+  <label>Endereço do EmpregaMatch
+    <input id="baseUrl" value="https://emprega-match.nextstageflow.tech/index.html">
+  </label>
+  <script src="popup.js"></script>
+</body>
+</html>

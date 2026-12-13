@@ -72,3 +72,5 @@ code{overflow-wrap:anywhere}
 /* Foto do LinkedIn: avatar redondo no topo e no cartão do perfil */
 .avatar-top{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:4px}
 .avatar-profile{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin:4px 0 10px;border:2px solid var(--line)}
+
+.tag.match{background:#dcfce7;color:#166534;font-weight:700}

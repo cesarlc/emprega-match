@@ -18,7 +18,9 @@ delete process.env.LINKEDIN_CLIENT_SECRET;
 // Simula a rede fora ANTES de carregar o servidor.
 globalThis.fetch = async () => { throw new Error('rede simulada fora'); };
 
-require('../server/oauth-server.js');
+delete process.env.AI_API_KEY;
+const { app } = require('../server/oauth-server.js');
+app.listen(PORT);
 
 function req(path, method = 'GET', body = null) {
   return new Promise((resolve, reject) => {
@@ -62,6 +64,12 @@ function check(name, cond) {
   check('GET /auth/linkedin/callback sem code -> 400', noCode.status === 400);
   const withCode = await req('/auth/linkedin/callback?code=teste123');
   check('GET /auth/linkedin/callback?code=x com rede fora -> 502 sem crash', withCode.status === 502);
+  const jobs = await req('/api/jobs?q=scrum%20master');
+  let jobsOk = false;
+  try { const d = JSON.parse(jobs.body); jobsOk = jobs.status === 200 && d.ok === true && Array.isArray(d.jobs); } catch (e) { /* fica false */ }
+  check('GET /api/jobs com fontes fora -> 200 com lista vazia, sem crash', jobsOk);
+  const tailor = await req('/api/tailor', 'POST', '{"profile":{},"job":{}}');
+  check('POST /api/tailor sem AI_API_KEY -> 501 ai_not_configured', tailor.status === 501 && tailor.body.includes('ai_not_configured'));
   const alive = await req('/health');
   check('servidor continua vivo depois de todos os erros', alive.status === 200);
   console.log(process.exitCode ? 'SMOKE TEST FALHOU' : 'SMOKE TEST PASSOU');

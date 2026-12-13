@@ -14,6 +14,14 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.8.0 — Backend agregador, compatibilidade, triagem, extensão e IA (13/12/2026)
+- **Backend agregador de vagas** (`GET /api/jobs`): o servidor busca em 7 fontes públicas e gratuitas — Arbeitnow, Remotive, Jobicy, RemoteOK, Himalayas, We Work Remotely (RSS) e repositórios brasileiros de vagas no GitHub (backend-br, frontendbr, react-brasil, soujava, qa-brasil) — normaliza, deduplica e guarda em cache por 30 min. O front usa o backend quando ele está no ar e volta às APIs diretas na hospedagem estática. Todos os filtros continuam valendo no front.
+- **Compatibilidade com o perfil**: cada vaga mostra o % das suas habilidades citadas nela, e a ordenação usa título + compatibilidade.
+- **Respostas prontas para triagem**: pretensão salarial, inglês, disponibilidade, aviso prévio e mudança/viagens no perfil, com botão "Copiar respostas de triagem" em cada vaga.
+- **Extensão do Chrome** (`extension/`): importa a vaga aberta no LinkedIn/Gupy/Indeed/Catho/InfoJobs/Glassdoor para o EmpregaMatch em um clique e preenche formulários de candidatura com o perfil. Quem envia a candidatura é o usuário. Instalação em `extension/README.md`.
+- **Currículo reescrito por IA** (`POST /api/tailor`, opcional): só funciona com `AI_API_KEY` no `server/.env` (opcionais `AI_BASE_URL`, `AI_MODEL`); sem chave, o botão explica como ativar e vale a adaptação por palavras-chave. O prompt proíbe inventar experiência.
+- Para tudo isso valer em produção, o `server/oauth-server.js` da hospedagem precisa ser esta versão e o app Node reiniciado.
+
 ## v5.7.2 — Todos os filtros valem na busca (13/12/2026)
 - Título, localização, tipo de trabalho, tipo de vaga, país/internacional e fonte são aplicados juntos, nas vagas das APIs e nos exemplos. A linha de status lista os filtros ativos.
 - Tipo de trabalho não é mais decidido pela descrição (vaga presencial de Berlim virava "remota" porque a descrição citava "remote"): vale localização, tipo informado e título.
