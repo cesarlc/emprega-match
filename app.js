@@ -147,7 +147,7 @@ $('#loadSampleBtn').addEventListener('click',()=>{
 // PDF — pdf.js via CDN
 // pdf.js é local (lib/) — o PWA é offline-first e não pode depender de CDN
 // para ler o currículo em PDF. Antes vinha do cdnjs e falhava offline.
-if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.9.0'; }
+if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.js?v=5.9.1'; }
 async function extractPdf(file){
   $('#pdfStatus').textContent='Lendo PDF...';
   try{

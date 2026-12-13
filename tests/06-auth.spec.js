@@ -179,3 +179,16 @@ test('conta criada pelo LinkedIn ganha senha e unifica', async ({ page }) => {
   expect(users['ana2@email.com'].linkedin).toBe(true);
   expect(users['ana2@email.com'].hash).toBeTruthy();
 });
+
+test('URL de callback colada como backend não quebra o login LinkedIn', async ({ page }) => {
+  await page.route('**/recaptcha/**', (route) => route.abort());
+  await gotoApp(page);
+  await page.evaluate(() => localStorage.setItem('empregamatch_oauth', JSON.stringify({ backend: location.origin + '/auth/linkedin/callback' })));
+  let requested = '';
+  await page.route('**/auth/linkedin**', (route) => { requested = route.request().url(); route.fulfill({ status: 200, body: 'ok' }); });
+  await page.click('#authBtn');
+  await page.click('#linkedinLoginBtn');
+  await page.waitForTimeout(500);
+  expect(requested).toContain('/auth/linkedin');
+  expect(requested).not.toContain('callback');
+});

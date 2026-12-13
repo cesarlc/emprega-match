@@ -103,9 +103,14 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   if (info.email) qs.set('email', info.email);
   if (info.picture) qs.set('picture', info.picture);
   if (info.locale) qs.set('locale', typeof info.locale === 'string' ? info.locale : (info.locale.language || ''));
-  const frontend = FRONTEND || '';
+  // Se FRONTEND_URL for colado com o caminho do callback, limpa o sufixo
+  // para o retorno não virar /auth/linkedin/callback/index.html.
+  const frontend = (FRONTEND || '').replace(/\/auth\/linkedin(\/callback)?\/?$/,'').replace(/\/$/,'');
   res.redirect(`${frontend}/index.html?${qs.toString()}`);
 });
+// URL montada errada por cliente antigo (/auth/linkedin/callback/auth/linkedin):
+// em vez de 404, manda para o login certo.
+app.get('/auth/linkedin/callback/auth/linkedin', (req, res) => res.redirect('/auth/linkedin'));
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 // Validação do reCAPTCHA v2 no servidor (a Secret NUNCA vai para o front-end).

@@ -141,7 +141,16 @@ window.requireCaptchaForApply=function(){
 // em vez de cair num 404 ou fingir que logou.
 // ---------------------------------------------------------------------------
 function oauthBackendUrl(){
-  try{ return (JSON.parse(localStorage.getItem('empregamatch_oauth')||'{}').backend||'').trim().replace(/\/$/,''); }
+  try{
+    let url=(JSON.parse(localStorage.getItem('empregamatch_oauth')||'{}').backend||'').trim().replace(/\/$/,'');
+    // Se colarem a URL de callback (ou a de login) no campo do backend, o
+    // clique montava /auth/linkedin/callback/auth/linkedin e dava 404
+    // (13/12/2026). Remove esses sufixos e fica só a base.
+    url=url.replace(/\/auth\/linkedin(\/callback)?$/,'').replace(/\/index\.html$/,'');
+    // Backend na mesma origem do site: usa o caminho relativo direto.
+    try{ if(url && new URL(url).origin===location.origin) return ''; }catch(e){}
+    return url;
+  }
   catch(e){ return ''; }
 }
 async function loginWithLinkedIn(){
