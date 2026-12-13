@@ -34,10 +34,14 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           lftp -e "
-            set ftp:ssl-allow yes;
-            set ssl:verify-certificate no;
-            set net:max-retries 3;
+            set ftp:ssl-allow no;
+            set net:max-retries 2;
             set net:timeout 30;
+            set cmd:fail-exit yes;
+            open ftp://$FTP_SERVER;
+            user $FTP_USERNAME $FTP_PASSWORD;
+            pwd;
+            ls;
             mirror -R --verbose --parallel=2 \
               --exclude-glob .git/* \
               --exclude-glob .github/* \
@@ -56,4 +60,4 @@ jobs:
               --exclude exemplo-vaga.txt \
               ./ /;
             bye
-          " -u "$FTP_USERNAME","$FTP_PASSWORD" "ftp://$FTP_SERVER"
+          "
