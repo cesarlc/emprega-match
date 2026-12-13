@@ -14,6 +14,9 @@
   - **pdf.js agora é local (`lib/pdf.min.js` + `lib/pdf.worker.min.js`)**: antes vinha do CDN e falhava offline — o PWA é offline-first e não pode depender de CDN para ler o currículo. Incluído no cache do service worker.
   - reCAPTCHA: quando o script do Google não carrega (offline), o login mostra o checkbox de fallback em vez de travar — isso também deixa o login testável.
 
+## v5.8.1 — Correção do 503 na Hostinger (13/12/2026)
+- A v5.8.0 colocou o `listen()` atrás de `if (require.main === module)`; a hospedagem Node da Hostinger carrega o arquivo como módulo, o `listen()` nunca era chamado e o site inteiro respondeu 503 ("App did not call listen() within 3 seconds"). Removida a guarda: o servidor sempre escuta ao carregar.
+
 ## v5.8.0 — Backend agregador, compatibilidade, triagem, extensão e IA (13/12/2026)
 - **Backend agregador de vagas** (`GET /api/jobs`): o servidor busca em 7 fontes públicas e gratuitas — Arbeitnow, Remotive, Jobicy, RemoteOK, Himalayas, We Work Remotely (RSS) e repositórios brasileiros de vagas no GitHub (backend-br, frontendbr, react-brasil, soujava, qa-brasil) — normaliza, deduplica e guarda em cache por 30 min. O front usa o backend quando ele está no ar e volta às APIs diretas na hospedagem estática. Todos os filtros continuam valendo no front.
 - **Compatibilidade com o perfil**: cada vaga mostra o % das suas habilidades citadas nela, e a ordenação usa título + compatibilidade.

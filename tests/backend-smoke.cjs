@@ -19,8 +19,7 @@ delete process.env.LINKEDIN_CLIENT_SECRET;
 globalThis.fetch = async () => { throw new Error('rede simulada fora'); };
 
 delete process.env.AI_API_KEY;
-const { app } = require('../server/oauth-server.js');
-app.listen(PORT);
+require('../server/oauth-server.js'); // o require já chama listen() na PORT de teste
 
 function req(path, method = 'GET', body = null) {
   return new Promise((resolve, reject) => {

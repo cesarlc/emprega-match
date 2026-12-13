@@ -253,8 +253,9 @@ app.post('/api/tailor', async (req, res) => {
   }
 });
 
-if (require.main === module) {
-  app.listen(PORT, () => console.log(`EmpregaMatch em http://localhost:${PORT} — servindo ${STATIC_ROOT}`));
-}
+// SEM guarda "require.main === module": a hospedagem Node da Hostinger
+// carrega o arquivo como módulo e o listen() nunca era chamado (503 em
+// 13/12/2026, log: "App did not call listen() within 3 seconds").
+app.listen(PORT, () => console.log(`EmpregaMatch em http://localhost:${PORT} — servindo ${STATIC_ROOT}`));
 module.exports = { app, aggregateJobs, cleanText, postedDate };
 
