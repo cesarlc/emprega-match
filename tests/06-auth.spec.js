@@ -154,6 +154,7 @@ test('LinkedIn com mesmo e-mail unifica com a conta local e mostra o nome', asyn
   await page.click('#authBtn'); // sair
   await page.click('#authBtn');
   const fb = page.locator('#captchaFallback');
+  await fb.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await fb.count()) await fb.check();
   await page.fill('#authEmail', 'cesar@email.com');
   await page.fill('#authPass', 'senha123');
@@ -170,6 +171,7 @@ test('conta criada pelo LinkedIn ganha senha e unifica', async ({ page }) => {
   await page.click('#authBtn'); // sair
   await page.click('#authBtn');
   const fb = page.locator('#captchaFallback');
+  await fb.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await fb.count()) await fb.check();
   await page.fill('#authEmail', 'ana2@email.com');
   await page.fill('#authPass', 'senha456');

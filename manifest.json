@@ -1,1 +1,31 @@
-{"background_color": "#f1f5f9", "description": "Busque vagas, envie seu currículo em PDF ou do LinkedIn e gere uma versão sob medida para cada vaga, com nota ATS.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icons/icon.svg", "type": "image/svg+xml"}], "lang": "pt-BR", "name": "EmpregaMatch — Currículo sob medida para cada vaga", "scope": "./", "short_name": "EmpregaMatch", "start_url": "./index.html", "theme_color": "#0f766e"}
+{
+  "background_color": "#f1f5f9",
+  "description": "Busque vagas, envie seu currículo em PDF ou do LinkedIn e gere uma versão sob medida para cada vaga, com nota ATS.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "EmpregaMatch — Currículo sob medida para cada vaga",
+  "scope": "./",
+  "short_name": "EmpregaMatch",
+  "start_url": "./index.html",
+  "theme_color": "#0f766e"
+}

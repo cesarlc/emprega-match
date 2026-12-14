@@ -116,7 +116,14 @@ async function doLogin(){
   document.getElementById('authModal').hidden=true; // fecha o modal — antes ele ficava aberto por cima do topo
   updateAuthUI();
 }
-function doLogout(){ currentUser=null; localStorage.removeItem('empregamatch_session'); captchaOk=false; updateAuthUI(); }
+function resetCaptcha(){
+  // Token do reCAPTCHA é de uso único: sem reset, o segundo login na mesma
+  // aba ficava bloqueado mesmo com o widget marcado (v5.11.0).
+  captchaOk=false;
+  const fb=document.getElementById('captchaFallback'); if(fb) fb.checked=false;
+  if(window.grecaptcha && document.getElementById('recaptchaBox')?.dataset.rendered){ try{ grecaptcha.reset(); }catch(e){} }
+}
+function doLogout(){ currentUser=null; localStorage.removeItem('empregamatch_session'); resetCaptcha(); updateAuthUI(); }
 document.getElementById('authBtn')?.addEventListener('click',()=>{
   if(currentUser){ if(confirm('Sair da conta? Seus dados locais continuam salvos neste aparelho.')) doLogout(); return; }
   document.getElementById('authModal').hidden=false; renderCaptcha();
